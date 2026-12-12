@@ -16,7 +16,13 @@ export var DEFAULTS = {
   maxBps: 50000000,
   lossCap: 0.1,
   offlineErrors: 2,
-  seedFromConnectionApi: false
+  seedFromConnectionApi: false,
+  /** Files under minBytes count only when the transfer lasted at least this long. */
+  minTransfer: 150,
+  /** When true, one quiet poor tier may refetch the last modest URL the page already loaded. */
+  recheck: false,
+  recheckAfter: 12000,
+  recheckMax: 262144
 };
 
 export var CONNECTION_SEED = {
@@ -63,26 +69,108 @@ export function seedTier(effectiveType) {
 }
 
 /**
- * A usable sample is a finished transfer of at least minBytes.
- * Cached and opaque entries report transferSize 0 and are skipped:
- * no evidence is not a slow path, and a warm cache is not 50 Mbps.
+ * A usable sample is a finished transfer.
+ * Cached and opaque entries report transferSize 0 and are skipped.
+ * A file under minBytes counts only when the transfer lasted minTransfer,
+ * so a 2 KB file cannot look like tens of megabits and pin the page on full.
  */
-export function readSample(entry, cfg) {
-  if (!entry) return null;
+export function judge(entry, cfg) {
+  if (!entry) return { ok: false, skip: 'unfinished' };
   var transfer = entry.transferSize;
-  if (typeof transfer === 'number' && transfer === 0) return null;
-  var size = entry.encodedBodySize || transfer || 0;
-  if (!size || size < cfg.minBytes) return null;
+  var encoded = entry.encodedBodySize || 0;
+  if (typeof transfer === 'number' && transfer === 0) {
+    return { ok: false, skip: encoded > 0 ? 'cache' : 'opaque' };
+  }
+  var size = encoded || transfer || 0;
+  if (!size) return { ok: false, skip: 'opaque' };
   var start = entry.responseStart;
   var end = entry.responseEnd;
-  if (!start || !(end > start)) return null;
-  var seconds = (end - start) / 1000;
+  if (!start || !(end > start)) return { ok: false, skip: 'unfinished' };
+  var dur = end - start;
+  if (size < cfg.minBytes && dur < cfg.minTransfer) return { ok: false, skip: 'tiny' };
+  var seconds = dur / 1000;
   var bps = size * 8 / seconds;
-  if (!isFinite(bps) || bps <= 0) return null;
+  if (!isFinite(bps) || bps <= 0) return { ok: false, skip: 'unfinished' };
   if (bps > cfg.maxBps) bps = cfg.maxBps;
   var ttfb = start - (entry.startTime || 0);
   if (!isFinite(ttfb) || ttfb < 0) ttfb = 0;
-  return { bps: bps, ttfb: ttfb };
+  return { ok: true, bps: bps, ttfb: ttfb, start: start, end: end, bytes: size };
+}
+
+export function readSample(entry, cfg) {
+  var row = judge(entry, cfg);
+  return row.ok ? row : null;
+}
+
+function combine(host, extra, cfg) {
+  host.bytes = (host.bytes || 0) + (extra.bytes || 0);
+  host.start = Math.min(host.start, extra.start);
+  host.end = Math.max(host.end, extra.end);
+  if (!host.ttfns) host.ttfns = [host.ttfb];
+  host.ttfns.push(extra.ttfb);
+  if (host.ttfns.length > 8) host.ttfns.shift();
+  host.ttfb = median(host.ttfns);
+  var sec = (host.end - host.start) / 1000;
+  var bps = sec > 0 ? host.bytes * 8 / sec : host.bps;
+  if (bps > cfg.maxBps) bps = cfg.maxBps;
+  host.bps = bps;
+}
+
+/**
+ * Overlapping transfers share one pipe. Fold them into a single sample
+ * whose rate is the summed bytes over the union of their transfer intervals.
+ * Sequential responses stay separate, so a lone file still means what it did.
+ */
+export function absorb(state, sample, now, cfg) {
+  var host = null;
+  var kept = [];
+  var i;
+  for (i = 0; i < state.recent.length; i++) {
+    var row = state.recent[i];
+    if (sample.start != null && row.start != null && sample.start < row.end && row.start < sample.end) {
+      if (!host) host = row;
+      else combine(host, row, cfg);
+    } else kept.push(row);
+  }
+  if (!host) {
+    pushSample(state, sample, now, cfg);
+    return;
+  }
+  combine(host, sample, cfg);
+  state.recent = kept;
+  state.recent.push(host);
+  while (state.recent.length > cfg.window) state.recent.shift();
+  state.total += 1;
+  state.lastOk = now;
+  state.bps = median(state.recent.map(function (row) { return row.bps; }));
+  state.rtt = median(state.recent.map(function (row) { return row.ttfb; }));
+}
+
+export function explainState(state, cfg) {
+  var ignored = state.ignored || { cache: 0, tiny: 0, opaque: 0, unfinished: 0 };
+  var text = state.tier
+    ? 'Tier ' + state.tier + ' from ' + state.total + ' samples at ' + Math.round(state.bps) + ' bps, ' + Math.round(state.rtt) + ' ms to first byte.'
+    : 'No usable sample yet.';
+  var notes = [];
+  if (ignored.cache) notes.push(ignored.cache + ' cached');
+  if (ignored.tiny) notes.push(ignored.tiny + ' tiny or too short');
+  if (ignored.opaque) notes.push(ignored.opaque + ' cross-origin');
+  if (ignored.unfinished) notes.push(ignored.unfinished + ' unfinished');
+  if (notes.length) text += ' Ignored ' + notes.join(', ') + '.';
+  else if (!state.tier) text += ' Waiting for a response of at least ' + cfg.minBytes + ' bytes, or a smaller one that took ' + cfg.minTransfer + ' ms.';
+  return {
+    tier: state.tier,
+    bps: Math.round(state.bps),
+    rtt: Math.round(state.rtt),
+    samples: state.total,
+    ignored: {
+      cache: ignored.cache,
+      tiny: ignored.tiny,
+      opaque: ignored.opaque,
+      unfinished: ignored.unfinished
+    },
+    text: text
+  };
 }
 
 export function createState() {
@@ -97,7 +185,8 @@ export function createState() {
     errors: [],
     lastOk: 0,
     total: 0,
-    history: []
+    history: [],
+    ignored: { cache: 0, tiny: 0, opaque: 0, unfinished: 0 }
   };
 }
 

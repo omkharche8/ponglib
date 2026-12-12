@@ -4,8 +4,8 @@
   "expected": "minimal",
   "final": "minimal",
   "samples": 17,
-  "bps": 399772,
-  "rtt": 401,
+  "bps": 399366,
+  "rtt": 403,
   "support": {
     "resourceTiming": true,
     "connectionApi": true,
@@ -13,25 +13,25 @@
   },
   "settle": {
     "requests": 11,
-    "ms": 4156
+    "ms": 4177
   },
   "tierChanges": 2,
   "history": [
     {
-      "t": 105,
+      "t": 90,
       "tier": "full",
       "prev": null,
-      "bps": 5041231,
-      "rtt": 41,
+      "bps": 4964848,
+      "rtt": 42,
       "reason": "first",
       "samples": 1
     },
     {
-      "t": 3182,
+      "t": 3199,
       "tier": "minimal",
       "prev": "full",
-      "bps": 4952343,
-      "rtt": 42,
+      "bps": 4866535,
+      "rtt": 43,
       "reason": "timing",
       "samples": 10
     }
@@ -39,122 +39,122 @@
   "rows": [
     {
       "n": 1,
-      "t": 105,
+      "t": 90,
       "tier": null,
       "bps": 0,
       "rtt": 0
     },
     {
       "n": 2,
-      "t": 267,
+      "t": 254,
       "tier": "full",
-      "bps": 5041231,
-      "rtt": 41
+      "bps": 4964848,
+      "rtt": 42
     },
     {
       "n": 3,
-      "t": 428,
+      "t": 419,
       "tier": "full",
-      "bps": 5067351,
-      "rtt": 41
+      "bps": 4909684,
+      "rtt": 42
     },
     {
       "n": 4,
-      "t": 589,
+      "t": 583,
       "tier": "full",
-      "bps": 5054190,
+      "bps": 4878610,
       "rtt": 42
     },
     {
       "n": 5,
-      "t": 751,
+      "t": 747,
       "tier": "full",
-      "bps": 5047711,
-      "rtt": 41
+      "bps": 4921729,
+      "rtt": 43
     },
     {
       "n": 6,
-      "t": 912,
+      "t": 913,
       "tier": "full",
-      "bps": 5041231,
+      "bps": 4890746,
       "rtt": 42
     },
     {
       "n": 7,
-      "t": 1074,
+      "t": 1077,
       "tier": "full",
-      "bps": 5054190,
-      "rtt": 42
+      "bps": 4878610,
+      "rtt": 43
     },
     {
       "n": 8,
-      "t": 1236,
+      "t": 1243,
       "tier": "full",
-      "bps": 5002748,
-      "rtt": 42
+      "bps": 4878610,
+      "rtt": 43
     },
     {
       "n": 9,
-      "t": 2209,
+      "t": 2221,
       "tier": "full",
-      "bps": 4977418,
-      "rtt": 42
+      "bps": 4890746,
+      "rtt": 43
     },
     {
       "n": 10,
-      "t": 3182,
+      "t": 3199,
       "tier": "full",
-      "bps": 4977418,
-      "rtt": 42
+      "bps": 4878610,
+      "rtt": 43
     },
     {
       "n": 11,
-      "t": 4156,
+      "t": 4177,
       "tier": "minimal",
-      "bps": 4952343,
-      "rtt": 42
+      "bps": 4866535,
+      "rtt": 43
     },
     {
       "n": 12,
-      "t": 5130,
+      "t": 5154,
       "tier": "minimal",
-      "bps": 400342,
-      "rtt": 401
+      "bps": 399366,
+      "rtt": 403
     },
     {
       "n": 13,
-      "t": 6103,
+      "t": 6130,
       "tier": "minimal",
-      "bps": 400098,
-      "rtt": 401
+      "bps": 399285,
+      "rtt": 403
     },
     {
       "n": 14,
-      "t": 7077,
+      "t": 7106,
       "tier": "minimal",
-      "bps": 399772,
-      "rtt": 401
+      "bps": 399204,
+      "rtt": 403
     },
     {
       "n": 15,
-      "t": 8051,
+      "t": 8083,
       "tier": "minimal",
-      "bps": 399772,
-      "rtt": 401
+      "bps": 399285,
+      "rtt": 403
     },
     {
       "n": 16,
-      "t": 9024,
+      "t": 9061,
       "tier": "minimal",
-      "bps": 399772,
-      "rtt": 401
+      "bps": 399366,
+      "rtt": 403
     },
     {
       "n": 17,
-      "t": 9998,
+      "t": 10038,
       "tier": "minimal",
-      "bps": 399772,
-      "rtt": 402
+      "bps": 399285,
+      "rtt": 403
     }
   ],
   "libraryRequests": [],

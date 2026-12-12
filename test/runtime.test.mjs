@@ -70,7 +70,7 @@ function sample(bps, ttfb) {
   seq += 1;
   const bytes = 24576;
   const seconds = (bytes * 8) / bps;
-  const start = seq * 100;
+  const start = seq * 20000;
   return {
     name: 'https://app.test/asset-' + seq,
     startTime: start,
@@ -202,5 +202,137 @@ describe('runtime', () => {
     root.feed([sample(80000, 40)]);
     assert.equal(pong.tier, 'lean');
     assert.equal(pong.config.fullBps, 100000);
+  });
+
+  it('starts a marked image when the tier allows it and does not start it twice', () => {
+    const img = {
+      tagName: 'IMG',
+      attrs: { 'data-pong-src': '/hero.jpg', 'data-pong-min': 'lean' },
+      getAttribute(name) { return this.attrs[name] || null; },
+      setAttribute(name, value) { this.attrs[name] = value; }
+    };
+    const root = fakeRoot();
+    root.document.querySelectorAll = function () { return [img]; };
+    const pong = attach(root);
+    assert.equal(img.attrs.src, undefined);
+    root.feed([sample(400000, 400)]);
+    assert.equal(pong.tier, 'minimal');
+    assert.equal(img.attrs.src, undefined);
+    root.feed([sample(5000000, 30)]);
+    root.feed([sample(5000000, 30)]);
+    root.setClock(5000);
+    root.feed([sample(5000000, 30)]);
+    assert.equal(pong.tier, 'full');
+    assert.equal(img.attrs.src, '/hero.jpg');
+    assert.equal(img.attrs['data-pong-armed'], '1');
+  });
+
+  it('copies srcset and sizes when the tier allows them, and uses srcset for a picture source', () => {
+    function node(tag, attrs, parent) {
+      return {
+        tagName: tag,
+        parentNode: parent || null,
+        attrs: attrs,
+        getAttribute(name) { return this.attrs[name] || null; },
+        setAttribute(name, value) { this.attrs[name] = value; }
+      };
+    }
+    const picture = { tagName: 'PICTURE' };
+    const img = node('IMG', {
+      'data-pong-src': '/hero.jpg',
+      'data-pong-srcset': '/hero.jpg 800w, /hero-large.jpg 1600w',
+      'data-pong-sizes': '100vw',
+      'data-pong-min': 'lean'
+    });
+    const source = node('SOURCE', {
+      'data-pong-src': '/hero.webp',
+      'data-pong-min': 'full'
+    }, picture);
+    const root = fakeRoot();
+    root.document.querySelectorAll = function () { return [img, source]; };
+    const pong = attach(root);
+    root.feed([sample(400000, 400)]);
+    assert.equal(pong.tier, 'minimal');
+    assert.equal(img.attrs.src, undefined);
+    assert.equal(img.attrs.srcset, undefined);
+    assert.equal(img.attrs.sizes, undefined);
+    root.feed([sample(900000, 80)]);
+    root.feed([sample(900000, 80)]);
+    root.setClock(5000);
+    root.feed([sample(900000, 80)]);
+    assert.equal(pong.tier, 'lean');
+    assert.equal(img.attrs.src, '/hero.jpg');
+    assert.equal(img.attrs.srcset, '/hero.jpg 800w, /hero-large.jpg 1600w');
+    assert.equal(img.attrs.sizes, '100vw');
+    assert.equal(source.attrs.srcset, undefined);
+    assert.equal(source.attrs.src, undefined);
+    root.setClock(9000);
+    root.feed([sample(5000000, 30)]);
+    root.feed([sample(5000000, 30)]);
+    root.feed([sample(5000000, 30)]);
+    root.feed([sample(5000000, 30)]);
+    root.feed([sample(5000000, 30)]);
+    assert.equal(pong.tier, 'full');
+    assert.equal(source.attrs.srcset, '/hero.webp');
+    assert.equal(source.attrs.src, undefined);
+  });
+
+  it('explains which responses were ignored', () => {
+    const root = fakeRoot();
+    const pong = attach(root);
+    root.feed([
+      {
+        name: 'https://cdn.test/a.jpg',
+        startTime: 1,
+        responseStart: 2,
+        responseEnd: 3,
+        transferSize: 0,
+        encodedBodySize: 0
+      },
+      {
+        name: 'https://app.test/tiny.js',
+        startTime: 10,
+        responseStart: 11,
+        responseEnd: 20,
+        transferSize: 2000,
+        encodedBodySize: 2000
+      }
+    ]);
+    const report = pong.explain();
+    assert.equal(report.tier, null);
+    assert.equal(report.ignored.opaque, 1);
+    assert.equal(report.ignored.tiny, 1);
+    assert.match(report.text, /No usable sample/);
+  });
+
+  it('rechecks the last modest URL once while a poor tier stays quiet', () => {
+    let timer = null;
+    let scheduled = 0;
+    const calls = [];
+    const root = fakeRoot({ config: { recheck: true, recheckAfter: 1000 } });
+    root.setTimeout = function (fn, ms) {
+      scheduled += 1;
+      timer = { fn: fn, ms: ms };
+      return scheduled;
+    };
+    root.clearTimeout = function () { timer = null; };
+    root.fetch = function (url) {
+      calls.push(url);
+      return Promise.resolve({
+        ok: true,
+        arrayBuffer: function () { return Promise.resolve(new ArrayBuffer(8)); }
+      });
+    };
+    const pong = attach(root);
+    root.feed([sample(400000, 400)]);
+    assert.equal(pong.tier, 'minimal');
+    assert.equal(timer.ms, 1000);
+    const armed = scheduled;
+    timer.fn();
+    assert.equal(calls.length, 1);
+    assert.equal(typeof calls[0], 'string');
+    root.feed([sample(400000, 400)]);
+    assert.equal(calls.length, 1);
+    assert.equal(scheduled, armed);
   });
 });

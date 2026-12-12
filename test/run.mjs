@@ -19,7 +19,8 @@ const CASES = [
   { profile: 'flaky', expect: 'lean', never: 'full' },
   { profile: 'drop', expect: 'minimal', saw: 'full' },
   { profile: 'offline', server: 'fast', expect: 'offline', cut: 3000 },
-  { profile: 'recovery', server: 'fast', expect: 'full', cut: 2500, restore: 6000 }
+  { profile: 'recovery', server: 'fast', expect: 'full', cut: 2500, restore: 6000 },
+  { profile: 'parallel', server: '3g', expect: 'lean', steady: true, parallel: 4 }
 ];
 
 const allowedPaths = new Set(['/test', '/pong.js', '/blob', '/favicon.ico']);

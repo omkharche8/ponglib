@@ -4,8 +4,8 @@
   "expected": "minimal",
   "final": "minimal",
   "samples": 11,
-  "bps": 399691,
-  "rtt": 401,
+  "bps": 399042,
+  "rtt": 403,
   "support": {
     "resourceTiming": true,
     "connectionApi": true,
@@ -13,16 +13,16 @@
   },
   "settle": {
     "requests": 2,
-    "ms": 1888
+    "ms": 1882
   },
   "tierChanges": 1,
   "history": [
     {
-      "t": 914,
+      "t": 904,
       "tier": "minimal",
       "prev": null,
-      "bps": 399935,
-      "rtt": 401,
+      "bps": 399042,
+      "rtt": 402,
       "reason": "first",
       "samples": 1
     }
@@ -30,80 +30,80 @@
   "rows": [
     {
       "n": 1,
-      "t": 914,
+      "t": 903,
       "tier": null,
       "bps": 0,
       "rtt": 0
     },
     {
       "n": 2,
-      "t": 1888,
+      "t": 1882,
       "tier": "minimal",
-      "bps": 399935,
-      "rtt": 401
+      "bps": 399042,
+      "rtt": 402
     },
     {
       "n": 3,
-      "t": 2861,
+      "t": 2858,
       "tier": "minimal",
-      "bps": 399854,
-      "rtt": 401
+      "bps": 399245,
+      "rtt": 403
     },
     {
       "n": 4,
-      "t": 3835,
+      "t": 3834,
       "tier": "minimal",
-      "bps": 399935,
-      "rtt": 401
+      "bps": 399447,
+      "rtt": 402
     },
     {
       "n": 5,
       "t": 4810,
       "tier": "minimal",
-      "bps": 400057,
+      "bps": 399366,
       "rtt": 402
     },
     {
       "n": 6,
-      "t": 5783,
+      "t": 5787,
       "tier": "minimal",
-      "bps": 399935,
+      "bps": 399447,
       "rtt": 402
     },
     {
       "n": 7,
-      "t": 6757,
+      "t": 6765,
       "tier": "minimal",
-      "bps": 400179,
+      "bps": 399447,
       "rtt": 402
     },
     {
       "n": 8,
-      "t": 7730,
+      "t": 7742,
       "tier": "minimal",
-      "bps": 400179,
+      "bps": 399366,
       "rtt": 402
     },
     {
       "n": 9,
-      "t": 8703,
+      "t": 8721,
       "tier": "minimal",
-      "bps": 400179,
+      "bps": 399285,
       "rtt": 402
     },
     {
       "n": 10,
-      "t": 9676,
+      "t": 9703,
       "tier": "minimal",
-      "bps": 400016,
-      "rtt": 401
+      "bps": 399204,
+      "rtt": 402
     },
     {
       "n": 11,
-      "t": 10651,
+      "t": 10679,
       "tier": "minimal",
-      "bps": 400016,
-      "rtt": 401
+      "bps": 399042,
+      "rtt": 403
     }
   ],
   "libraryRequests": [],

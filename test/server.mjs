@@ -34,18 +34,77 @@ function shouldFail(shape, n) {
   return n === 1 || n % 7 === 0;
 }
 
-async function writeBody(res, shape) {
+function createPipe() {
+  const pipe = { jobs: [], timer: null, last: 0, bps: 0 };
+  function credit(now) {
+    if (!pipe.jobs.length) {
+      pipe.last = now;
+      return;
+    }
+    if (!pipe.last) pipe.last = now;
+    const dt = now - pipe.last;
+    pipe.last = now;
+    if (dt <= 0) return;
+    const share = ((pipe.bps / 8) * (dt / 1000)) / pipe.jobs.length;
+    for (const job of pipe.jobs) job.credit += share;
+  }
+  function finish(job) {
+    try {
+      job.res.write(job.rest);
+      job.res.end();
+    } catch (err) { /* client went away */ }
+    job.done();
+  }
+  function pump() {
+    if (pipe.timer) {
+      clearTimeout(pipe.timer);
+      pipe.timer = null;
+    }
+    const now = Date.now();
+    credit(now);
+    const stay = [];
+    for (const job of pipe.jobs) {
+      if (job.credit >= job.need) finish(job);
+      else stay.push(job);
+    }
+    pipe.jobs = stay;
+    if (!pipe.jobs.length) {
+      pipe.last = 0;
+      return;
+    }
+    const rate = (pipe.bps / 8) / pipe.jobs.length;
+    let soon = Infinity;
+    for (const job of pipe.jobs) {
+      const ms = (job.need - job.credit) / rate * 1000;
+      if (ms < soon) soon = ms;
+    }
+    pipe.timer = setTimeout(pump, Math.max(5, Math.min(soon, 5000)));
+  }
+  return {
+    enqueue(res, shape, rest) {
+      credit(Date.now());
+      pipe.bps = shape.bps;
+      const job = { res: res, rest: rest, need: rest.length, credit: 0, done: function () {} };
+      pipe.jobs.push(job);
+      return new Promise((resolve) => {
+        job.done = resolve;
+        pump();
+      });
+    }
+  };
+}
+
+async function writeBody(res, shape, pipe) {
   // One delay between the first byte and the rest, so responseEnd - responseStart
   // is the transfer time. Chunked spins get coalesced by the socket and look instant.
+  // Concurrent bodies share one pipe, so four overlapping files each look slower
+  // than the path, and the client has to add them back together.
   try { if (res.socket) res.socket.setNoDelay(true); }
   catch (err) { /* already closed */ }
   await sleep(shape.latency);
-  const bodyMs = BODY / (shape.bps / 8) * 1000;
   try {
     res.write(Buffer.alloc(1, 7));
-    await sleep(bodyMs);
-    res.write(Buffer.alloc(BODY - 1, 7));
-    res.end();
+    await pipe.enqueue(res, shape, Buffer.alloc(BODY - 1, 7));
   } catch (err) {
     /* client went away */
   }
@@ -87,6 +146,7 @@ export function start(options) {
     requests: []
   };
 
+  const pipe = createPipe();
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     state.requests.push(url.pathname);
@@ -120,7 +180,7 @@ export function start(options) {
           'Cache-Control': 'no-store',
           'Timing-Allow-Origin': '*'
         });
-        await writeBody(res, shape);
+        await writeBody(res, shape, pipe);
         return;
       }
       if (url.pathname === '/favicon.ico') {

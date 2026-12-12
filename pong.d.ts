@@ -59,6 +59,38 @@ export interface PongConfig {
    * Leave this off. In testing, seeding from effectiveType marked a 400 kbps path as 4g.
    */
   seedFromConnectionApi: boolean;
+  /**
+   * A response under minBytes is usable only when its transfer lasted at least this many milliseconds.
+   * Default 150. A short tiny file can look like tens of megabits, so it stays ignored.
+   */
+  minTransfer: number;
+  /**
+   * When true, a poor tier that then goes quiet refetches the last modest URL the page already loaded.
+   * Default false. One refetch per tier, after recheckAfter milliseconds with no sample.
+   */
+  recheck: boolean;
+  /** Quiet time before that refetch. Default 12000. */
+  recheckAfter: number;
+  /** Do not refetch a URL whose body was larger than this. Default 262144. */
+  recheckMax: number;
+}
+
+export interface PongIgnored {
+  cache: number;
+  tiny: number;
+  opaque: number;
+  unfinished: number;
+}
+
+export interface PongExplain {
+  tier: Tier | null;
+  bps: number;
+  rtt: number;
+  samples: number;
+  ignored: PongIgnored;
+  recheck?: boolean;
+  /** One sentence you can print when the tier looks wrong. */
+  text: string;
 }
 
 export interface Pong {
@@ -75,6 +107,8 @@ export interface Pong {
   readonly config: Readonly<PongConfig>;
   on(fn: (change: PongChange) => void): () => void;
   configure(partial: Partial<PongConfig>): Readonly<PongConfig>;
+  /** Why the tier is what it is, including responses that were ignored. */
+  explain(): PongExplain;
 }
 
 declare const Pong: Pong;

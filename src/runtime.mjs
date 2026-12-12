@@ -8,13 +8,14 @@
 
 import {
   DEFAULTS,
+  absorb,
   createState,
+  explainState,
   isOffline,
+  judge,
   normalizeConfig,
   noteFailure,
   noteOnline,
-  pushSample,
-  readSample,
   seedTier,
   step
 } from './classify.mjs';
@@ -30,7 +31,10 @@ function inertApi() {
     support: { resourceTiming: false, connectionApi: false, onLine: false },
     config: normalizeConfig(),
     on: function () { return function () {}; },
-    configure: function (partial) { return normalizeConfig(partial); }
+    configure: function (partial) { return normalizeConfig(partial); },
+    explain: function () {
+      return explainState({ tier: null, bps: 0, rtt: 0, total: 0, ignored: { cache: 0, tiny: 0, opaque: 0, unfinished: 0 } }, normalizeConfig());
+    }
   };
 }
 
@@ -53,6 +57,9 @@ function install(root) {
   var hasRT = false;
   var own = '';
   var quietTimer = 0;
+  var recheckTimer = 0;
+  var recheckUrl = '';
+  var recheckMark = '';
 
   try {
     if (doc.currentScript && doc.currentScript.src) own = String(doc.currentScript.src);
@@ -85,6 +92,8 @@ function install(root) {
       try { list[i](rec); }
       catch (err) { /* a listener must not break classification */ }
     }
+    armNodes(rec.tier);
+    armRecheck();
   }
 
   function runStep(trigger) {
@@ -109,15 +118,105 @@ function install(root) {
       var entry = list[i];
       if (!entry || !fresh(entry)) continue;
       if (own && entry.name === own) continue;
-      var sample = readSample(entry, cfg);
-      if (!sample) continue;
-      pushSample(state, sample, t, cfg);
+      var judged = judge(entry, cfg);
+      if (!judged.ok) {
+        if (state.ignored[judged.skip] != null) state.ignored[judged.skip] += 1;
+        continue;
+      }
+      absorb(state, judged, t, cfg);
+      if (judged.bytes <= cfg.recheckMax && entry.name && String(entry.name).indexOf('http') === 0) {
+        recheckUrl = String(entry.name);
+      }
       any = true;
     }
     if (any) {
       clearQuiet();
+      clearRecheck();
       publish(step(state, t, line(), cfg, 'timing'));
+      armRecheck();
     }
+  }
+
+  function rankOf(tier) {
+    return tier === 'full' ? 3 : tier === 'lean' ? 2 : tier === 'minimal' ? 1 : 0;
+  }
+
+  function armNodes(tier) {
+    var have = rankOf(tier);
+    if (!have || !doc.querySelectorAll) return;
+    var nodes;
+    try { nodes = doc.querySelectorAll('[data-pong-src], [data-pong-srcset]'); }
+    catch (err) { return; }
+    var i;
+    for (i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (!node || !node.getAttribute || node.getAttribute('data-pong-armed')) continue;
+      var min = node.getAttribute('data-pong-min') || 'full';
+      var need = min === 'minimal' ? 1 : min === 'lean' ? 2 : 3;
+      if (have < need) continue;
+      var url = node.getAttribute('data-pong-src');
+      var srcset = node.getAttribute('data-pong-srcset');
+      if (!url && !srcset) continue;
+      try { node.setAttribute('data-pong-armed', '1'); }
+      catch (err) { continue; }
+      try { place(node, url, srcset); }
+      catch (err) { /* the node cannot take a URL */ }
+    }
+  }
+
+  function place(node, url, srcset) {
+    var sizes = node.getAttribute('data-pong-sizes');
+    if (sizes) node.setAttribute('sizes', sizes);
+    if (srcset) node.setAttribute('srcset', srcset);
+    if (!url) return;
+    var tag = String(node.tagName || '').toUpperCase();
+    if (tag === 'LINK') {
+      node.setAttribute('href', url);
+      return;
+    }
+    if (tag === 'SOURCE') {
+      var parent = node.parentNode;
+      var picture = parent && String(parent.tagName || '').toUpperCase() === 'PICTURE';
+      if (picture) {
+        if (!srcset) node.setAttribute('srcset', url);
+        return;
+      }
+    }
+    node.setAttribute('src', url);
+  }
+
+  function clearRecheck() {
+    if (!recheckTimer) return;
+    try { root.clearTimeout(recheckTimer); }
+    catch (err) { /* no clearTimeout */ }
+    recheckTimer = 0;
+  }
+
+  function armRecheck() {
+    if (!cfg.recheck || typeof root.setTimeout !== 'function') return;
+    if (!state.tier || state.tier === 'full' || state.tier === 'offline') {
+      recheckMark = '';
+      clearRecheck();
+      return;
+    }
+    if (!recheckUrl || recheckMark === state.tier || recheckTimer) return;
+    var wait = cfg.recheckAfter;
+    try {
+      recheckTimer = root.setTimeout(function () {
+        recheckTimer = 0;
+        if (!cfg.recheck || !recheckUrl || !state.tier || state.tier === 'full' || state.tier === 'offline') return;
+        recheckMark = state.tier;
+        var url = recheckUrl;
+        try {
+          var pending = root.fetch(url, { cache: 'reload', credentials: 'same-origin' });
+          if (pending && typeof pending.then === 'function') {
+            pending.then(function (res) {
+              if (res && typeof res.arrayBuffer === 'function') return res.arrayBuffer();
+            }, function () {});
+          }
+        } catch (err) { /* a sealed fetch still leaves the tier where it was */ }
+      }, wait);
+    } catch (err) { recheckTimer = 0; }
   }
 
   function clearQuiet() {
@@ -225,9 +324,31 @@ function install(root) {
     configure: function (partial) {
       cfg = normalizeConfig(Object.assign(normalizeConfig(cfg), partial || {}));
       runStep('timing');
+      armNodes(state.tier);
+      armRecheck();
       return normalizeConfig(cfg);
+    },
+    explain: function () {
+      var report = explainState(state, cfg);
+      report.recheck = !!cfg.recheck;
+      if (cfg.recheck && recheckUrl && state.tier && state.tier !== 'full' && state.tier !== 'offline') {
+        report.text += recheckMark === state.tier
+          ? ' Rechecked the last page URL once.'
+          : ' Will recheck the last page URL after a quiet stretch.';
+      }
+      return report;
     }
   };
+
+  try { armNodes(state.tier); }
+  catch (err) { /* loader is best-effort */ }
+
+  if (root.MutationObserver && doc.documentElement) {
+    try {
+      var mo = new root.MutationObserver(function () { armNodes(state.tier); });
+      mo.observe(doc.documentElement, { childList: true, subtree: true });
+    } catch (err) { /* the document cannot be observed */ }
+  }
 
   try { root.Pong = api; }
   catch (err) { /* a frozen global still gets the return value */ }
@@ -243,6 +364,7 @@ function readInitialConfig(root, doc) {
     var script = doc.currentScript;
     var raw = script && script.getAttribute && script.getAttribute('data-config');
     if (raw) partial = Object.assign(partial, JSON.parse(raw));
+    if (script && script.hasAttribute && script.hasAttribute('data-pong-recheck')) partial.recheck = true;
   } catch (err) { /* bad JSON does not break the page */ }
   return normalizeConfig(partial);
 }

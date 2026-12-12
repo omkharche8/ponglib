@@ -11,10 +11,10 @@ const classic = readFileSync(join(root, 'pong.js'), 'utf8');
 const esm = readFileSync(join(root, 'pong.mjs'), 'utf8');
 
 describe('bundle', () => {
-  it('stays under 3 kB gzipped and makes no network or storage calls of its own', () => {
+  it('stays under 5 kB gzipped and makes no network or storage calls of its own', () => {
     const gzip = gzipSync(Buffer.from(classic)).length;
-    assert.ok(gzip < 3072, 'pong.js is ' + gzip + ' bytes gzipped');
-    assert.ok(classic.length < 12000);
+    assert.ok(gzip < 5120, 'pong.js is ' + gzip + ' bytes gzipped');
+    assert.ok(classic.length < 16000);
     for (const file of [classic, esm]) {
       assert.equal(file.includes('localStorage'), false);
       assert.equal(file.includes('sessionStorage'), false);

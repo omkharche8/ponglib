@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  absorb,
   createState,
+  explainState,
+  judge,
   lossRatio,
   median,
   normalizeConfig,
@@ -60,6 +63,22 @@ describe('median and samples', () => {
       responseStart: 0,
       responseEnd: 30
     }, cfg), null);
+
+    const slowSmall = readSample({
+      transferSize: 4000,
+      encodedBodySize: 4000,
+      startTime: 0,
+      responseStart: 20,
+      responseEnd: 420
+    }, cfg);
+    assert.ok(slowSmall);
+    assert.ok(slowSmall.bps < 600000);
+    assert.equal(judge({
+      transferSize: 0,
+      encodedBodySize: 0,
+      responseStart: 1,
+      responseEnd: 2
+    }, cfg).skip, 'opaque');
   });
 
   it('clamps one absurd sample to 50 Mbps', () => {
@@ -168,6 +187,40 @@ describe('tiers', () => {
     const rec = step(state, 3000, false, cfg, 'offline');
     assert.equal(state.tier, 'offline');
     assert.equal(rec.reason, 'offline');
+  });
+
+  it('adds overlapping transfers into one pipe sample', () => {
+    const state = createState();
+    const first = readSample({
+      transferSize: 24576,
+      encodedBodySize: 24576,
+      startTime: 0,
+      responseStart: 100,
+      responseEnd: 600
+    }, cfg);
+    const second = readSample({
+      transferSize: 24576,
+      encodedBodySize: 24576,
+      startTime: 0,
+      responseStart: 100,
+      responseEnd: 600
+    }, cfg);
+    absorb(state, first, 1000, cfg);
+    absorb(state, second, 1000, cfg);
+    step(state, 1000, true, cfg, 'timing');
+    assert.equal(state.total, 2);
+    assert.equal(state.recent.length, 1);
+    assert.ok(state.bps > 700000);
+    assert.equal(state.tier, 'lean');
+  });
+
+  it('says why the tier is still null', () => {
+    const state = createState();
+    state.ignored.cache = 2;
+    state.ignored.opaque = 1;
+    const report = explainState(state, cfg);
+    assert.equal(report.tier, null);
+    assert.match(report.text, /Ignored 2 cached, 1 cross-origin/);
   });
 
   it('treats two recent failures and a quiet gap as offline', () => {

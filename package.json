@@ -14,21 +14,29 @@
       "import": "./pong.mjs",
       "require": "./pong.js",
       "default": "./pong.js"
+    },
+    "./react": {
+      "types": "./react.d.ts",
+      "import": "./react.mjs",
+      "default": "./react.mjs"
     }
   },
   "files": [
     "pong.js",
     "pong.mjs",
     "pong.d.ts",
+    "react.mjs",
+    "react.d.ts",
     "src",
+    "ADAPT.md",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "pretest": "node scripts/build.mjs",
-    "test": "node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs && node test/run.mjs",
-    "test:unit": "node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs",
+    "test": "node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs test/react-store.test.mjs && node test/run.mjs",
+    "test:unit": "node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs test/react-store.test.mjs",
     "analyze": "node test/analyze.mjs"
   },
   "keywords": [
@@ -39,6 +47,14 @@
     "safari",
     "resource-timing"
   ],
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "playwright": "^1.49.1",
     "terser": "^5.36.0"
