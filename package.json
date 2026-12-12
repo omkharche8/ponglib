@@ -1,6 +1,6 @@
 {
   "name": "ponglib",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Passive path-quality tiers for the web. One script tag. No probe download. Built so Firefox and Safari can adapt a page from the traffic it already sends.",
   "license": "MIT",
   "repository": {
