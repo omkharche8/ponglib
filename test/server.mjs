@@ -1,5 +1,5 @@
 /**
- * Shaping server for the harness and the demo.
+ * Shaping server for the harness.
  * Bandwidth is applied on the body of /blob, so Firefox and Chromium see the same limit.
  * Static files are not shaped: the measurement is the workload, not the harness.
  */
@@ -136,10 +136,6 @@ export function start(options) {
         send(res, 200, 'text/html; charset=utf-8', readFileSync(join(root, 'test/page.html')));
         return;
       }
-      if (url.pathname === '/' || url.pathname === '/demo') {
-        send(res, 200, 'text/html; charset=utf-8', readFileSync(join(root, 'demo/index.html')));
-        return;
-      }
       send(res, 404, 'text/plain', 'not found');
     } catch (err) {
       if (!res.headersSent) send(res, 500, 'text/plain', 'error');
@@ -157,11 +153,5 @@ export function start(options) {
         close: () => new Promise((done) => server.close(() => done()))
       });
     });
-  });
-}
-
-if (process.argv.includes('--demo')) {
-  start({ demo: true, port: 4173, profile: 'fast' }).then((server) => {
-    console.log('Pong demo  ' + server.origin);
   });
 }

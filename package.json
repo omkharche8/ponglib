@@ -29,7 +29,6 @@
     "pretest": "node scripts/build.mjs",
     "test": "node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs && node test/run.mjs",
     "test:unit": "node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs",
-    "demo": "node test/server.mjs --demo",
     "analyze": "node test/analyze.mjs"
   },
   "keywords": [
