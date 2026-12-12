@@ -47,7 +47,7 @@ Copy `pong.js` onto your site and put it in the document head:
 
 `async` and `defer` are fine. If the script arrives after some files have already loaded, Pong reads the timing entries the browser kept.
 
-Until the first usable response, `Pong.tier` is `null` and `<html>` has no `data-pong` attribute. Build the essential page for that moment. The attribute is either absent or one of `minimal`, `lean`, `full`, and `offline`. Absent means there is not enough evidence yet, including when `pong.js` never loads. The button and the words it needs have to work in that case.
+Until the first usable response, `Pong.tier` is `null` and `<html>` has no `data-pong` attribute. Build the essential page for that moment. If the document reaches `load` with no usable sample, gated assets are released and the attribute stays absent. `explain()` then says: “No reliable measurement. Gated assets were released on load.” A usable sample before `load` still chooses the tier and copies only what that tier allows. The attribute is either absent or one of `minimal`, `lean`, `full`, and `offline`. Absent means there is not enough evidence yet, including when `pong.js` never loads. The button and the words it needs have to work in that case.
 
 Adapting an app that already has URLs in the HTML is a fixed procedure. Follow [ADAPT.md](ADAPT.md). The short version: put `pong.js` in the document head, leave the essential action in the first HTML, and move every heavy URL onto `data-pong-src` or `data-pong-srcset`. An import inside the application bundle runs after that bundle has already downloaded.
 
@@ -56,12 +56,16 @@ Adapting an app that already has URLs in the HTML is a fixed procedure. Follow [
 | Tier | When Pong chooses it | What you load |
 |---|---|---|
 | `null` | No usable sample yet | Essential UI only. This is the start of every visit. |
-| `minimal` | Slower than 600 kbps, or a time to first byte over 2.5 s | Essential UI, and at most one small image. No prefetch, no second library. |
-| `lean` | At least 600 kbps and a time to first byte within 2.5 s | Smaller images, lazy content below the fold. No autoplay video, no heavy library. |
-| `full` | At least 1.2 Mbps, a time to first byte within 700 ms, and recent failures at or below 10% | Hero media, prefetch, non-critical JavaScript. |
-| `offline` | The browser is offline, or two recent failures and 1.5 s with no success | The page already on screen. Queue writes. Say that the device is offline. |
+| `minimal` | Slower than 600 kbps | Essential UI, and at most one small image. No prefetch, no second library. |
+| `lean` | At least 600 kbps, and below 1.2 Mbps or with recent transport failures above 10% | Smaller images, lazy content below the fold. No autoplay video, no heavy library. |
+| `full` | At least 1.2 Mbps, and recent transport failures at or below 10% | Hero media, prefetch, non-critical JavaScript. |
+| `offline` | Two of the page’s own requests failed inside 5 seconds, and 1.5 seconds passed with no success | Withhold optional assets. The page already on screen stays. |
 
-Rates are **bits** per second. `Pong.bps` is a bit rate. Divide by 1,000,000 for Mbps.
+Rates are **bits** per second. `Pong.bps` is a bit rate. Divide by 1,000,000 for Mbps. Time to first byte is recorded and printed. It does not choose the tier. A fast pipe with a slow server stays `full`. A high-latency path that still moves a large body quickly also reads as fast, because the tier is the transfer, not the wait before the first byte.
+
+The name `offline` is the withhold state. Pong does not know whether the device is offline. This tier means optional assets are withheld because your own requests keep failing. A connectivity message belongs in the app. `navigator.onLine` is a hint only. Do not use `data-pong` to show that message. If existing code branches on `data-pong === "offline"` to show a banner or to queue writes, change that now.
+
+`fullRtt` and `leanRtt` are still accepted so an older config object parses. They are ignored.
 
 Downgrades happen on two weak responses, with no pause. Upgrades wait for three agreeing responses and 800 ms, so one fast file cannot mark a slow path as `full`. When the path drops mid-visit, stop starting expensive work and leave the main action running. Leave a module that is already running if tearing it down would throw away the person’s place. Cancel what has not started.
 
@@ -69,7 +73,7 @@ On `minimal` and on `null`, keep the button and leave the heavy media off. `null
 
 Those cutoffs are the defaults in the source. The browser harness further down is a separate run on a shaped local server. It does not inject `navigator.connection`. A blank Chromium page on this machine reported `effectiveType` `4g`, `downlink` 10, and `rtt` 0. That is the API on the machine, not the shaped server. `downlink` is capped at 10, so 10 is the ceiling of the field. Pong does not read it unless `seedFromConnectionApi` is on. In the product-first run below, the 400 kbps path finished `minimal`.
 
-A product-first comparison on the same server, Chromium 160.0.8195.19, three cold trials, 12 December 2026, asks for the 24 KB product before any optional file. Buy-ready is the moment the button text changes, after the product body arrives. Tier time is when the tier was first named. Asset bytes do not include `pong.js` (13,445 bytes), which the Pong page loads from the head.
+A product-first comparison on the same server, Chromium 160.0.8195.19, three cold trials, 12 December 2026, asks for the 24 KB product before any optional file. The other page then fetches the four optional files from script. Buy-ready is the moment the button text changes, after the product body arrives. Tier time is when the tier was first named. Asset bytes do not include `pong.js` (13,445 bytes), which the Pong page loads from the head. These charts do not include native lazy loading or click-to-load. `npm run bench` is that five-arm run, on a local Playwright browser. CI runs the unit tests and the counterexamples. It does not launch that browser bench.
 
 | Path | Product, no Pong | Product, with Pong | Buy, no Pong | Buy, with Pong | Tier named | Asset bytes, no Pong | Asset bytes, with Pong |
 |---|---|---|---|---|---|---|---|
@@ -134,7 +138,7 @@ Leave the URL off `src` and `srcset`. Pong copies `data-pong-src` onto `src`, `d
 
   function apply(tier) {
     if (tier === 'full') startCharts();
-    if (tier === 'offline') showOfflineState();
+    if (tier === 'offline') withholdOptional();
   }
 
   apply(window.Pong ? Pong.tier : null);
@@ -149,11 +153,13 @@ Leave the URL off `src` and `srcset`. Pong copies `data-pong-src` onto `src`, `d
     document.body.appendChild(script);
   }
 
-  function showOfflineState() {
-    document.getElementById('status').textContent = 'You are offline. Changes stay on this device until the connection returns.';
+  function withholdOptional() {
+    /* stop starting optional work; the status line is the app's own connectivity check */
   }
 </script>
 ```
+
+`offline` here means `explain().withheld` is true. It is not a banner.
 
 `apply` runs once for the tier that already exists, then again on every change. If the visit begins on `minimal`, charts stay unloaded. If a later change reaches `full`, the same function loads them. `chartsStarted` keeps that from happening twice. `Pong.on` returns an unsubscribe function. An error inside a listener is swallowed, so one bad callback cannot stop classification.
 
@@ -167,21 +173,9 @@ function startCharts() {
 }
 ```
 
-### Save when the path is down
+### Writes
 
-```js
-function save(payload) {
-  if (Pong.tier === 'offline') {
-    var queued = JSON.parse(sessionStorage.getItem('outbox') || '[]');
-    queued.push(payload);
-    sessionStorage.setItem('outbox', JSON.stringify(queued));
-    return;
-  }
-  fetch('/save', { method: 'POST', body: JSON.stringify(payload) });
-}
-```
-
-Pong itself never writes storage. The queue is your data, in your code. Drain it on a later `pong:change` whose tier is not `offline`.
+Send the write when the person asks. If the request fails, the app decides what to tell them. Pong does not queue writes and does not read `sessionStorage`.
 
 ### Images
 
@@ -216,7 +210,7 @@ A local server with no throttle usually reads `full`, because the path is the sa
 
 ## What a sample is
 
-`Pong.bps` is the median bit rate of the last five usable responses. `Pong.rtt` is the median time to first byte, in milliseconds (`responseStart` minus `startTime`). It is not a round trip. Both stay 0 until the first sample.
+`Pong.bps` is the median bit rate of the last five usable responses. `Pong.rtt` is the median time to first byte, in milliseconds (`responseStart` minus `startTime`). It is diagnostic only and is not used for tiers. It is not a round trip. Both stay 0 until the first sample.
 
 A response is usable when all of these are true:
 
@@ -260,11 +254,11 @@ Pong.explain()     // { tier, bps, rtt, samples, ignored, text }
 Pong.version
 ```
 
-`window` also receives `pong:change`. The event’s `detail` is `{ tier, prev, bps, rtt, t, reason, samples }`. `reason` is `first`, `timing`, `offline`, or `online`. `connection-api` only appears if you turned the seed on.
+`window` also receives `pong:change`. The event’s `detail` is `{ tier, prev, bps, rtt, t, reason, samples, loss, withheld }`. `rtt` is time to first byte, diagnostic only, not used for tiers. `loss` is the current transport-failure ratio. `withheld` is true when the tier is the withhold state. `reason` is `first`, `timing`, `offline`, or `online`. `connection-api` only appears if you turned the seed on.
 
 `Pong.explain().text` is the sentence to read when the tier looks wrong. It names the tier, the median, and how many responses were ignored because they were cached, too small, cross-origin, or unfinished. `ignored` is the same counts.
 
-`support.connectionApi` is `false` in Firefox and Safari. That is the normal case. `support.resourceTiming` is the signal those browsers use. `support.onLine` means `navigator.onLine` exists, not that the device is online. The tier carries the offline state.
+`support.connectionApi` is `false` in Firefox and Safari. That is the normal case. `support.resourceTiming` is the signal those browsers use. `support.onLine` means `navigator.onLine` exists. That flag does not choose a tier.
 
 TypeScript definitions ship as `pong.d.ts`. With the script tag, `Pong` is the global. The npm package name is `ponglib`, because `pong` and `pong.js` are already other projects. The global and the script file stay `Pong` and `pong.js`.
 
@@ -283,7 +277,7 @@ import 'ponglib';
 
 function apply(tier) {
   if (tier === 'full') loadHeavy();
-  if (tier === 'offline') showOffline();
+  if (tier === 'offline') withholdOptional();
 }
 
 apply(Pong.tier);
@@ -292,7 +286,7 @@ Pong.on(function (change) { apply(change.tier); });
 
 In React 18, `usePong()` from `ponglib/react` returns `{ tier, bps, rtt }`. The server snapshot and the first client render are `{ tier: null, bps: 0, rtt: 0 }`. Render the essential tree on every tier. Render a heavy child only when `tier` allows it. React is an optional peer dependency. The core package does not import it.
 
-The orders for editing an existing app are in [ADAPT.md](ADAPT.md). The published package ships `pong.js`, `pong.mjs`, `pong.d.ts`, `react.mjs`, `react.d.ts`, `src/`, `ADAPT.md`, `README.md`, and `LICENSE`. It has no runtime dependencies. The demo clip stays in the git repository and is not part of the npm tarball.
+The orders for editing an existing app are in [ADAPT.md](ADAPT.md). The published package ships `pong.js`, `pong.mjs`, `pong.d.ts`, `react.mjs`, `react.d.ts`, `src/`, `ADAPT.md`, `README.md`, `LICENSE`, `docs/pong-buy-works.svg`, `docs/pong-product-ready.svg`, and `docs/pong-bytes.svg`. It has no runtime dependencies. The demo clip stays in the git repository and is not part of the npm tarball.
 
 ## What it will not do
 
@@ -301,7 +295,7 @@ The orders for editing an existing app are in [ADAPT.md](ADAPT.md). The publishe
 - It will not rewrite an image or script that already has a URL. `data-pong-src` and `data-pong-srcset` are the opt-in. You still choose everything else from the tier.
 - It will not throw because `navigator.connection`, `PerformanceObserver`, `fetch`, or `document` is missing. With no document, `Pong.tier` stays `null` and the essential page stands on its own. That covers server rendering, workers, and old engines.
 - It will not treat a warm cache as a slow connection. Cached responses add no sample. A return visit that only hits cache stays on the essential UI until some uncached response arrives with at least 8 KB of encoded body. An API response you were already sending is the right sample. Do not add a dummy request just to feed Pong.
-- It will not treat `online` as proof that the path is back. The event clears the offline bookkeeping. The tier leaves `offline` when a new usable response arrives, or when you opted into `recheck` and that same-origin refetch succeeds. A failure that started while the browser was offline does not count toward loss or toward a later offline decision.
+- It will not treat `navigator.onLine` as a failed path or as proof that the path is back. The withhold tier is two recent transport failures and 1.5 seconds with no success. One new usable response leaves it. A failure that started while the browser reported offline does not count toward loss.
 - It does nothing useful when every sample is already in `full`. The four rate and time cutoffs are defaults, not a study of real networks.
 
 ## Limits worth knowing
@@ -310,7 +304,9 @@ The orders for editing an existing app are in [ADAPT.md](ADAPT.md). The publishe
 
 **The first seconds are blind.** The tier stays `null` until a large enough response finishes. The essential HTML has to be enough for that window.
 
-**A broken URL looks like packet loss.** Failed fetches and failed images count. One recent failure is enough to keep a fast path off `full` for a short while, because the loss cap is 10%. Fix the 404s, or a missing icon will hold the richer UI back.
+**An HTTP error that comes back as a response is not a transport failure.** A 404 or a 500 does not change the tier and does not clear a loss state that is already there. Fetch rejections and XHR status 0 do. CORS failures, ad blockers, and other client-side failures can look the same as a dropped connection, because the page never sees a status. An image `error` event is not counted: a missing file and a dropped connection fire the same event, and Pong will not guess.
+
+**The tier is the transfer.** A path that waits a long time for the first byte and then moves a large body quickly is `full` when the body is large enough to measure. Latency stays in `explain()` as a diagnostic.
 
 **A single sample cannot exceed 50 Mbps.** Combined with the median, one tiny fast file cannot own the tier.
 
@@ -371,11 +367,18 @@ npm run test:browser
 npm run test:compare
 # product-first Chromium comparison, three cold trials
 # writes test/results/compare-chromium.json
+
+npm run bench
+# five arms, seven profiles, five trials, local Playwright Chromium
+# writes test/results/bench-chromium.json
+# node test/table.mjs prints the markdown table from that file
 ```
+
+The browser harness table earlier on this page is the 12 December measurement. Its offline row used the browser `offline` event. That event no longer chooses a tier. The row is the old run, not a new measurement.
 
 WebKit is included when Playwright can launch it. If it cannot, the run writes `test/results/webkit-skipped.json`.
 
-`src/classify.mjs` is the pure tier math and has no DOM. `src/runtime.mjs` is the observers and the `fetch` / `XMLHttpRequest` failure counting. `npm run build` writes `pong.js` and `pong.mjs` from those files. The fetch and XHR wrappers only count failures. They do not read bodies, and a failure is tagged with the online state from when the request started. A failure that started while offline is ignored by the loss ratio and by the offline tally once `navigator.onLine` is true again. The browser's `online` event does not by itself leave `offline`.
+`src/classify.mjs` is the pure tier math and has no DOM. `src/runtime.mjs` is the observers and the `fetch` / `XMLHttpRequest` failure counting. `npm run build` writes `pong.js` and `pong.mjs` from those files. The fetch and XHR wrappers count transport failures only: a rejected fetch, and an XHR whose status is 0. An HTTP status that arrives as a response is not a failure. An image `error` event is not a failure. A failure is tagged with the online state from when the request started. A failure that started while the browser reported offline is ignored by the loss ratio. The browser's `online` and `offline` events do not choose the tier.
 
 ## License
 

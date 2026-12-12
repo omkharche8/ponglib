@@ -13,6 +13,7 @@ import {
   explainState,
   isOffline,
   judge,
+  lossRatio,
   normalizeConfig,
   noteFailure,
   noteOnline,
@@ -62,6 +63,7 @@ function install(root) {
   var recheckUrl = '';
   var recheckMark = '';
   var recheckAttempt = 0;
+  var released = false;
 
   try {
     if (doc.currentScript && doc.currentScript.src) own = String(doc.currentScript.src);
@@ -96,6 +98,8 @@ function install(root) {
 
   function publish(rec) {
     if (!rec) return;
+    if (rec.loss == null) rec.loss = lossRatio(state, now(), cfg);
+    rec.withheld = rec.tier === 'offline';
     try { doc.documentElement.setAttribute('data-pong', rec.tier); }
     catch (err) { /* attribute is best-effort */ }
     notify(rec);
@@ -168,7 +172,9 @@ function install(root) {
           bps: Math.round(state.bps),
           rtt: Math.round(state.rtt),
           reason: 'timing',
-          samples: state.total
+          samples: state.total,
+          loss: lossRatio(state, t, cfg),
+          withheld: state.tier === 'offline'
         });
         armRecheck();
       } else armRecheck();
@@ -193,23 +199,60 @@ function install(root) {
     catch (err) { /* the URL is placed; a later pass can set the flag */ }
   }
 
-  function armNodes(tier) {
-    var have = rankOf(tier);
-    if (!have || !doc.querySelectorAll) return;
-    var nodes;
-    try { nodes = doc.querySelectorAll('[data-pong-src], [data-pong-srcset]'); }
+  function gatedList(rootNode) {
+    var scope = rootNode && rootNode.querySelectorAll ? rootNode : doc;
+    try { return scope.querySelectorAll('[data-pong-src], [data-pong-srcset]'); }
+    catch (err) { return []; }
+  }
+
+  function releaseOne(node) {
+    if (!node || !node.getAttribute || node.getAttribute('data-pong-armed')) return;
+    var url = node.getAttribute('data-pong-src');
+    var srcset = node.getAttribute('data-pong-srcset');
+    if (!url && !srcset) return;
+    try { place(node, url, srcset); }
     catch (err) { return; }
+    try { node.setAttribute('data-pong-armed', '1'); }
+    catch (err) { /* the URL is placed */ }
+  }
+
+  function releaseTree(node) {
+    if (!node) return;
+    if (node.getAttribute) releaseOne(node);
+    var inner = gatedList(node);
+    var i;
+    for (i = 0; i < inner.length; i++) releaseOne(inner[i]);
+  }
+
+  function releaseAll() {
+    if (state.tier) return;
+    released = true;
+    var nodes = gatedList(null);
+    var i;
+    for (i = 0; i < nodes.length; i++) releaseOne(nodes[i]);
+  }
+
+  function armNodes(tier) {
+    if (!doc.querySelectorAll) return;
+    if (!tier) {
+      if (released) releaseAll();
+      return;
+    }
+    var have = rankOf(tier);
+    if (!have) return;
+    var nodes = gatedList(null);
     var i;
     for (i = 0; i < nodes.length; i++) consider(nodes[i], have);
   }
 
   function armTree(node, have) {
     if (!node || (!node.getAttribute && !node.querySelectorAll)) return;
+    if (!state.tier) {
+      if (released) releaseTree(node);
+      return;
+    }
     if (node.getAttribute) consider(node, have);
-    if (!node.querySelectorAll) return;
-    var inner;
-    try { inner = node.querySelectorAll('[data-pong-src], [data-pong-srcset]'); }
-    catch (err) { return; }
+    var inner = gatedList(node);
     var i;
     for (i = 0; i < inner.length; i++) consider(inner[i], have);
   }
@@ -335,22 +378,17 @@ function install(root) {
   wrapXHR(root, fail);
 
   try {
-    root.addEventListener('error', function (ev) {
-      if (ev && ev.target && ev.target !== root) fail();
-    }, true);
-  } catch (err) { /* no addEventListener */ }
-
-  try {
     root.addEventListener('offline', function () {
-      noteFailure(state, now(), false);
       clearRecheck();
-      runStep('offline');
     });
     root.addEventListener('online', function () {
       noteOnline(state, now());
       runStep('online');
       armRecheck();
     });
+    root.addEventListener('load', function () { releaseAll(); });
+    try { if (doc.readyState === 'complete') releaseAll(); }
+    catch (err) { /* readyState is optional */ }
   } catch (err) { /* no window events */ }
 
   if (root.PerformanceObserver) {
@@ -415,6 +453,10 @@ function install(root) {
     },
     explain: function () {
       var report = explainState(state, cfg);
+      if (!state.tier && released) {
+        report.text = 'No reliable measurement. Gated assets were released on load.';
+        report.released = true;
+      }
       report.recheck = !!cfg.recheck;
       if (cfg.recheck && recheckUrl && state.tier && state.tier !== 'full' && state.tier !== 'offline') {
         report.text += recheckMark === state.tier
@@ -510,7 +552,6 @@ function wrapFetch(root, fail) {
       throw err;
     }
     return Promise.resolve(pending).then(function (res) {
-      if (res && res.ok === false) fail(startedOnline);
       return res;
     }, function (err) {
       fail(startedOnline);
@@ -540,20 +581,26 @@ function wrapXHR(root, fail) {
     try { startedOnline = root.navigator.onLine !== false; }
     catch (err) { startedOnline = true; }
     if (!xhr.__pongQueue) xhr.__pongQueue = [];
-    xhr.__pongQueue.push({ abort: false, online: startedOnline, used: false });
+    var ticket = { abort: false, online: startedOnline, used: false };
+    xhr.__pongQueue.push(ticket);
     if (xhr.__pongTrack && typeof xhr.addEventListener === 'function' && !xhr.__pongBound) {
       xhr.__pongBound = true;
       xhr.addEventListener('loadend', function () {
         var queue = xhr.__pongQueue || [];
-        var ticket = queue.shift();
-        if (!ticket || ticket.used) return;
-        ticket.used = true;
-        if (ticket.abort) return;
+        var current = queue.shift();
+        if (!current || current.used) return;
+        current.used = true;
+        if (current.abort) return;
         var status = xhr.status;
-        if (status === 0 || status >= 400) fail(ticket.online);
+        if (status === 0) fail(current.online);
       });
     }
-    return send.apply(this, arguments);
+    try {
+      return send.apply(this, arguments);
+    } catch (err) {
+      if (xhr.__pongQueue[xhr.__pongQueue.length - 1] === ticket) xhr.__pongQueue.pop();
+      throw err;
+    }
   };
   if (typeof abort === 'function') {
     XHR.prototype.abort = function () {

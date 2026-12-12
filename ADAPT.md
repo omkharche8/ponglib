@@ -39,14 +39,14 @@ import 'ponglib';
 
 function apply(tier) {
   if (tier === 'full') startCharts();
-  if (tier === 'offline') showOffline();
+  if (tier === 'offline') withholdOptional();
 }
 
 apply(Pong.tier);
 Pong.on(function (change) { apply(change.tier); });
 ```
 
-`null`, a missing `data-pong` attribute, and `minimal` all mean the essential page only. `offline` means keep the page that is already on screen and queue writes. Do not unmount the essential page when the tier drops. Do not blank the page while the tier is `null`.
+`null`, a missing `data-pong` attribute, and `minimal` all mean the essential page only. `offline` means withhold optional assets because this page’s own requests keep failing. Pong does not know whether the device is offline. Do not show a connectivity banner from `data-pong`, and do not queue writes from this tier. If code already does either of those, change it. Do not unmount the essential page when the tier drops. Do not blank the page while the tier is `null`.
 
 6. In React, the server snapshot is `null`. Render the essential tree on every tier. Render a heavy child only when the tier allows it.
 
@@ -83,6 +83,6 @@ function Product() {
 | `minimal` | Essential UI and at most one small image. |
 | `lean` | Smaller images and lazy content below the fold. No autoplay video. No heavy library. |
 | `full` | Hero media, prefetch, non-critical JavaScript. |
-| `offline` | The page already on screen. Queue writes. |
+| `offline` | Withhold optional assets. The page already on screen stays. |
 
 Rates are bits per second. `Pong.bps` is a bit rate.

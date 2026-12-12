@@ -16,3 +16,6 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm test
+        # Counterexamples run inside npm test.
+        # The five-arm browser bench is local: npm run bench
+        # CI does not install Playwright, so it does not upload a bench artifact.

@@ -209,5 +209,4 @@ const summary = {
 };
 
 writeFileSync(join(outDir, 'compare-chromium.json'), JSON.stringify(summary, null, 2));
-writeFileSync(join(root, 'docs/pong-compare.svg'), chart(summary));
-console.log('wrote test/results/compare-chromium.json and docs/pong-compare.svg');
+console.log('wrote test/results/compare-chromium.json');

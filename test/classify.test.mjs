@@ -200,24 +200,39 @@ describe('tiers', () => {
     assert.equal(state.tier, 'full');
   });
 
-  it('treats online as a hint and leaves offline on one new sample', () => {
+  it('treats online as a hint and leaves the withhold tier on one new sample', () => {
     const state = createState();
     feed(state, 5000000, 40, 1000);
     assert.equal(state.tier, 'full');
-    step(state, 2000, false, cfg, 'offline');
+    noteFailure(state, 2000, true);
+    noteFailure(state, 2100, true);
+    step(state, 3600, true, cfg, 'timing');
     assert.equal(state.tier, 'offline');
-    const hinted = step(state, 3000, true, cfg, 'online');
+    assert.equal(state.history[state.history.length - 1].withheld, true);
+    const hinted = step(state, 3700, true, cfg, 'online');
     assert.equal(hinted, null);
     assert.equal(state.tier, 'offline');
-    feed(state, 5000000, 40, 3100);
+    feed(state, 5000000, 40, 3800);
     assert.equal(state.tier, 'full');
+    assert.equal(state.history[state.history.length - 1].withheld, false);
   });
 
-  it('goes offline immediately when the browser says so, including with no samples', () => {
+  it('does not treat the browser offline flag as a failed path', () => {
     const state = createState();
     const rec = step(state, 3000, false, cfg, 'offline');
-    assert.equal(state.tier, 'offline');
-    assert.equal(rec.reason, 'offline');
+    assert.equal(rec, null);
+    assert.equal(state.tier, null);
+  });
+
+  it('keeps a fast pipe on full when the server is slow', () => {
+    const state = createState();
+    feed(state, 5000000, 900, 1000);
+    feed(state, 5000000, 900, 2000);
+    feed(state, 5000000, 900, 3000);
+    assert.equal(state.tier, 'full');
+    const report = explainState(state, cfg);
+    assert.match(report.text, /diagnostic only/);
+    assert.equal(report.rtt, 900);
   });
 
   it('adds overlapping transfers into one pipe sample', () => {

@@ -5,11 +5,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/omkharche8/pong.git"
+    "url": "git+https://github.com/omkharche8/ponglib.git"
   },
-  "homepage": "https://github.com/omkharche8/pong#readme",
+  "homepage": "https://github.com/omkharche8/ponglib#readme",
   "bugs": {
-    "url": "https://github.com/omkharche8/pong/issues"
+    "url": "https://github.com/omkharche8/ponglib/issues"
   },
   "sideEffects": true,
   "main": "./pong.js",
@@ -46,8 +46,9 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "pretest": "node scripts/build.mjs",
-    "test": "node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs test/react-store.test.mjs test/types-consumer.test.mjs",
-    "test:unit": "node scripts/build.mjs && node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs test/react-store.test.mjs test/types-consumer.test.mjs",
+    "test": "node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs test/react-store.test.mjs test/types-consumer.test.mjs test/counterexample.test.mjs test/overhead.test.mjs",
+    "test:unit": "node scripts/build.mjs && node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs test/react-store.test.mjs test/types-consumer.test.mjs test/counterexample.test.mjs test/overhead.test.mjs",
+    "bench": "node scripts/build.mjs && node test/bench.mjs",
     "test:browser": "node scripts/build.mjs && node test/run.mjs",
     "test:compare": "node scripts/build.mjs && node test/compare.mjs",
     "analyze": "node test/analyze.mjs"

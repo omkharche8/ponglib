@@ -16,7 +16,7 @@ function fakeRoot(options) {
         setAttribute(key, value) { this.attrs[key] = value; },
         getAttribute(key) { return this.attrs[key] || null; }
       },
-      readyState: 'complete',
+      readyState: 'loading',
       currentScript: opts.script || null,
       addEventListener(type, fn) {
         (listeners[type] || (listeners[type] = [])).push(fn);
@@ -179,10 +179,8 @@ describe('runtime', () => {
     assert.equal(ends.length, 2);
     ends.forEach((row) => row.fn());
     assert.deepEqual(appSaw, [500]);
-    assert.notEqual(pong.tier, 'offline');
     pong.configure({ offlineErrors: 1 });
-    assert.equal(pong.tier, 'offline');
-    assert.equal(pong.history.filter((row) => row.tier === 'offline').length, 1);
+    assert.equal(pong.tier, 'full');
   });
 
   it('does not count an aborted send, and counts the next send once', () => {
@@ -200,7 +198,7 @@ describe('runtime', () => {
     xhr.abort();
     fire(xhr, 'loadend');
     assert.equal(pong.tier, 'full');
-    xhr.status = 500;
+    xhr.status = 0;
     xhr.send();
     fire(xhr, 'loadend');
     assert.equal(pong.tier, 'offline');
@@ -220,8 +218,9 @@ describe('runtime', () => {
     assert.equal(pong.tier, 'lean');
   });
 
-  it('sets offline from the browser event and can return to full', () => {
+  it('does not withhold because the browser says offline, and one sample restores a real withhold', async () => {
     const root = fakeRoot();
+    root.fetch = function () { return Promise.reject(new Error('down')); };
     const seen = [];
     const pong = attach(root);
     const off = pong.on((row) => seen.push(row));
@@ -229,13 +228,16 @@ describe('runtime', () => {
     assert.equal(pong.tier, 'full');
     root.navigator.onLine = false;
     root.emit('offline');
-    assert.equal(pong.tier, 'offline');
-    assert.equal(root.document.documentElement.getAttribute('data-pong'), 'offline');
+    assert.equal(pong.tier, 'full');
+    assert.equal(root.document.documentElement.getAttribute('data-pong'), 'full');
     root.navigator.onLine = true;
-    root.setClock(5000);
+    root.setClock(4000);
+    await assert.rejects(() => root.fetch('/api'), /down/);
+    await assert.rejects(() => root.fetch('/api'), /down/);
+    assert.equal(pong.tier, 'offline');
+    assert.equal(pong.explain().withheld, true);
     root.emit('online');
-    root.feed([sample(5000000, 30), sample(5000000, 30)]);
-    root.setClock(6000);
+    assert.equal(pong.tier, 'offline');
     root.feed([sample(5000000, 30)]);
     assert.equal(pong.tier, 'full');
     assert.equal(seen[0].tier, 'full');
@@ -391,26 +393,30 @@ describe('runtime', () => {
     assert.equal(scheduled, armed);
   });
 
-  it('leaves offline on one new sample after the online hint, without an extra fetch', () => {
+  it('leaves the withhold tier on one new sample and does not fetch to get there', async () => {
     let fetches = 0;
     const root = fakeRoot();
-    root.fetch = function () { fetches += 1; return Promise.resolve({ ok: true }); };
+    root.fetch = function () {
+      fetches += 1;
+      return Promise.reject(new Error('down'));
+    };
     const pong = attach(root);
     root.feed([sample(5000000, 30)]);
     assert.equal(pong.tier, 'full');
-    const before = fetches;
-    root.navigator.onLine = false;
-    root.emit('offline');
+    root.setClock(4000);
+    await assert.rejects(() => root.fetch('/api'), /down/);
+    await assert.rejects(() => root.fetch('/api'), /down/);
     assert.equal(pong.tier, 'offline');
-    root.navigator.onLine = true;
+    const before = fetches;
     root.emit('online');
     assert.equal(pong.tier, 'offline');
+    root.fetch = function () { fetches += 1; return Promise.resolve({ ok: true }); };
     root.feed([sample(5000000, 30)]);
     assert.equal(pong.tier, 'full');
     assert.equal(fetches, before);
   });
 
-  it('stays offline when the recovery check keeps failing, and clears it when recheck stops', () => {
+  it('stays offline when the recovery check keeps failing, and clears it when recheck stops', async () => {
     let timer = null;
     const calls = [];
     const root = fakeRoot({ config: { recheck: true, recheckAfter: 1000 } });
@@ -428,16 +434,15 @@ describe('runtime', () => {
     const pong = attach(root);
     root.feed([sample(400000, 400)]);
     assert.equal(pong.tier, 'minimal');
-    root.navigator.onLine = false;
-    root.emit('offline');
-    assert.equal(timer, null);
-    root.navigator.onLine = true;
-    root.emit('online');
+    root.setClock(4000);
+    await assert.rejects(() => root.fetch('/api'), /still down/);
+    await assert.rejects(() => root.fetch('/api'), /still down/);
     assert.equal(pong.tier, 'offline');
-    assert.equal(timer.ms, 1000);
+    assert.ok(timer);
+    const before = calls.length;
     timer.fn();
-    assert.equal(calls.length, 1);
-    assert.equal(String(calls[0]).indexOf('https://app.test/'), 0);
+    assert.equal(calls.length, before + 1);
+    assert.equal(String(calls[calls.length - 1]).indexOf('https://app.test/'), 0);
     return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(function () {
       assert.equal(pong.tier, 'offline');
       assert.equal(timer.ms, 2000);

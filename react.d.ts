@@ -5,7 +5,7 @@ export interface PongSnapshot {
   tier: Tier | null;
   /** Bits per second. 0 before the first sample. */
   bps: number;
-  /** Milliseconds to first byte. 0 before the first sample. */
+  /** Time to first byte, in milliseconds. Diagnostic only. 0 before the first sample. */
   rtt: number;
 }
 

@@ -14,10 +14,14 @@ export interface PongChange {
   prev: Tier | null;
   /** Estimated bits per second of the path. Not bytes per second. */
   bps: number;
-  /** Estimated time to first byte, in milliseconds. */
+  /** Time to first byte, in milliseconds. Diagnostic only. Not used to choose a tier. */
   rtt: number;
   reason: Reason;
   samples: number;
+  /** Recent transport-failure ratio. HTTP status codes are not included. */
+  loss: number;
+  /** True when optional assets are withheld because requests keep failing. */
+  withheld: boolean;
 }
 
 export interface PongSupport {
@@ -34,9 +38,9 @@ export interface PongConfig {
   fullBps: number;
   /** Bits per second required for `lean`. Default 600_000 (600 kbps). */
   leanBps: number;
-  /** Max time to first byte, in ms, still allowed for `full`. Default 700. The field name is historical. */
+  /** Parsed so older configs still load. Ignored when choosing a tier. Default 700. */
   fullRtt: number;
-  /** Max time to first byte, in ms, still allowed for `lean`. Default 2500. */
+  /** Parsed so older configs still load. Ignored when choosing a tier. Default 2500. */
   leanRtt: number;
   /** Median window length. Default 5. */
   window: number;
@@ -52,7 +56,7 @@ export interface PongConfig {
   maxBps: number;
   /** Above this recent failure ratio, the tier cannot be `full`. Default 0.1. */
   lossCap: number;
-  /** Failed requests inside five seconds that suggest the path is dead. Default 2. */
+  /** Transport failures inside five seconds that withhold optional assets. Default 2. Not a connectivity claim. */
   offlineErrors: number;
   /**
    * When false (the default), navigator.connection is ignored.
@@ -87,6 +91,10 @@ export interface PongExplain {
   bps: number;
   rtt: number;
   samples: number;
+  loss: number;
+  withheld: boolean;
+  /** True when gated assets were copied on load without a measured tier. */
+  released?: boolean;
   ignored: PongIgnored;
   recheck?: boolean;
   /** One sentence you can print when the tier looks wrong. */

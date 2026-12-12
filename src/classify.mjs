@@ -6,7 +6,12 @@
 export var DEFAULTS = {
   fullBps: 1200000,
   leanBps: 600000,
+  /**
+   * Parsed so older configs still load. Time to first byte is recorded and
+   * explained. It does not choose a tier.
+   */
   fullRtt: 700,
+  /** Parsed so older configs still load. Ignored when choosing a tier. */
   leanRtt: 2500,
   window: 5,
   upSamples: 3,
@@ -154,9 +159,16 @@ export function absorb(state, sample, now, cfg) {
 
 export function explainState(state, cfg) {
   var ignored = state.ignored || { cache: 0, tiny: 0, opaque: 0, unfinished: 0 };
+  var stamp = state.lastOk || 0;
+  var ei;
+  var errs = state.errors || [];
+  for (ei = 0; ei < errs.length; ei++) if (errs[ei].t > stamp) stamp = errs[ei].t;
+  var loss = lossRatio(state, stamp, cfg);
+  var withheld = state.tier === 'offline';
   var text = state.tier
-    ? 'Tier ' + state.tier + ' from ' + state.total + ' samples at ' + Math.round(state.bps) + ' bps, ' + Math.round(state.rtt) + ' ms to first byte.'
+    ? 'Tier ' + state.tier + ' from ' + state.total + ' samples at ' + Math.round(state.bps) + ' bps. Time to first byte is ' + Math.round(state.rtt) + ' ms, diagnostic only, not used for tiers.'
     : 'No usable sample yet.';
+  if (withheld) text += ' Optional assets are withheld because requests failed. This is not a statement about the device.';
   var notes = [];
   if (ignored.cache) notes.push(ignored.cache + ' cached');
   if (ignored.tiny) notes.push(ignored.tiny + ' tiny or too short');
@@ -169,6 +181,8 @@ export function explainState(state, cfg) {
     bps: Math.round(state.bps),
     rtt: Math.round(state.rtt),
     samples: state.total,
+    loss: loss,
+    withheld: withheld,
     ignored: {
       cache: ignored.cache,
       tiny: ignored.tiny,
@@ -229,8 +243,14 @@ export function lossRatio(state, now, cfg) {
   return bad / denom;
 }
 
+/**
+ * The stored tier name is still "offline". It means optional assets are
+ * withheld because the page's own requests keep failing. It is not a claim
+ * that the device has no connection. navigator.onLine is not consulted.
+ * The only trigger is offlineErrors recent transport failures and a quiet
+ * gap with no success.
+ */
 export function isOffline(state, now, onLine, cfg) {
-  if (onLine === false) return true;
   var bad = 0;
   var list = state.errors;
   var i;
@@ -241,8 +261,9 @@ export function isOffline(state, now, onLine, cfg) {
 }
 
 function tierFromRates(bps, rtt, cfg, lossy) {
-  if (bps >= cfg.fullBps && rtt <= cfg.fullRtt && !lossy) return 'full';
-  if (bps >= cfg.leanBps && rtt <= cfg.leanRtt) return 'lean';
+  /* rtt stays on the sample as a diagnostic. A sample on a boundary takes the higher tier. */
+  if (bps >= cfg.fullBps && !lossy) return 'full';
+  if (bps >= cfg.leanBps) return 'lean';
   return 'minimal';
 }
 
@@ -268,7 +289,7 @@ export function wantTier(state, now, onLine, cfg) {
   return tierFromRates(state.bps, state.rtt, cfg, lossy);
 }
 
-function commit(state, tier, now, reason) {
+function commit(state, tier, now, reason, cfg) {
   if (tier === state.tier) return null;
   var prev = state.tier;
   state.tier = tier;
@@ -282,7 +303,9 @@ function commit(state, tier, now, reason) {
     bps: Math.round(state.bps),
     rtt: Math.round(state.rtt),
     reason: reason,
-    samples: state.total
+    samples: state.total,
+    loss: lossRatio(state, now, cfg),
+    withheld: tier === 'offline'
   };
   state.history.push(rec);
   if (state.history.length > 500) state.history.shift();
@@ -297,14 +320,15 @@ function commit(state, tier, now, reason) {
  * Two raw samples that are both worse than the current tier downgrade
  * immediately, so a median full of older fast responses cannot hold a
  * dying path on the rich tier.
- * Offline commits immediately. It is the blank-screen case.
+ * The withhold tier commits immediately. It means requests are failing,
+ * not that the device is offline.
  */
 export function step(state, now, onLine, cfg, trigger) {
   var want = wantTier(state, now, onLine, cfg);
   var fast = fastDownTier(state, cfg);
-  if (want === 'offline') return commit(state, 'offline', now, 'offline');
+  if (want === 'offline') return commit(state, 'offline', now, 'offline', cfg);
   if (state.tier === 'offline') {
-    if (onLine !== false && state.total > state.offlineAt && want) return commit(state, want, now, 'timing');
+    if (state.total > state.offlineAt && want) return commit(state, want, now, 'timing', cfg);
     state.cand = null;
     state.candN = 0;
     return null;
@@ -318,7 +342,7 @@ export function step(state, now, onLine, cfg, trigger) {
   var confirmedDown = fast && want === fast && state.tier && rankOf(want) < rankOf(state.tier);
   if (!state.tier || confirmedDown) {
     var immediate = !state.tier ? 'first' : (trigger === 'online' ? 'online' : 'timing');
-    return commit(state, want, now, immediate);
+    return commit(state, want, now, immediate, cfg);
   }
   if (want === state.cand) state.candN += 1;
   else {
@@ -331,7 +355,7 @@ export function step(state, now, onLine, cfg, trigger) {
   if (state.candN >= need && dwellOk) {
     var reason = 'timing';
     if (trigger === 'online') reason = 'online';
-    return commit(state, want, now, reason);
+    return commit(state, want, now, reason, cfg);
   }
   return null;
 }
