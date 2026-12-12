@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="404" viewBox="0 0 800 404" role="img" aria-label="Time until Buy works: without Pong 2.9 s, with Pong 0.9 s, 400 kbps">
+  <title>Time until Buy works: without Pong 2.9 s, with Pong 0.9 s, 400 kbps</title>
+  <rect width="800" height="404" fill="#ffffff"/>
+  <text x="48" y="54" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#15181a" text-anchor="start">Time until Buy works.</text>
+  <text x="48" y="84" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#6d7378" text-anchor="start">Same shop. Slow connection, 400 kbps.</text>
+  <line x1="48" y1="250" x2="752" y2="250" stroke="#e3e3e1" stroke-width="1"/>
+  <rect x="240" y="140.0" width="120" height="110.0" fill="#24282b"/>
+  <text x="300" y="124.0" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="600" fill="#15181a" text-anchor="middle">2.9 s</text>
+  <text x="300" y="274" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#33383c" text-anchor="middle">Without Pong</text>
+  <text x="300" y="294" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6d7378" text-anchor="middle">2,866 ms</text>
+  <rect x="440" y="215.38032100488485" width="120" height="34.619678995115144" fill="#c9a227"/>
+  <text x="500" y="199.38032100488485" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="600" fill="#15181a" text-anchor="middle">0.9 s</text>
+  <text x="500" y="274" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#33383c" text-anchor="middle">With Pong</text>
+  <text x="500" y="294" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#6d7378" text-anchor="middle">902 ms</text>
+  <text x="48" y="330" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#33383c" text-anchor="start">Shorter is better</text>
+  <text x="48" y="358" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6d7378" text-anchor="start">Median of 3 cold Chromium trials (160.0.8195.19), 12 December 2026. The product request starts before any optional file.</text>
+  <text x="48" y="375" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6d7378" text-anchor="start">pong.js is 13,445 bytes and is not included in the byte totals. Buy updates in the same moment the product body arrives.</text>
+</svg>

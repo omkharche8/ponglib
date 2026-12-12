@@ -2,17 +2,9 @@
 
 Pong is most useful when the path to your server is slow and the page has one button plus a pile of media. The button stays in the first HTML. The film, the gallery, and the extra library wait. That button can be Buy, Get tickets, Order, Send, or Join.
 
-Pong calls a spade a spade. On a 0.4 Mbps connection, Chromium reported 10 Mbps and called it 4g. Pong measured 0.4 Mbps and called it minimal.
+It times responses the page was already sending and holds the heavy files until that path is fast enough. On a fast path the tier is `full` and those files load. A speed-test median, including a mobile median around 100 Mbps, is already `full`. Pong does not make that visit smaller.
 
-Trusting that 4g report downloads 456 KB, and Buy waits 2.9 seconds. Trusting Pong downloads 24 KB, and Buy is ready in 0.9 seconds. One script tag. No speed test, no account, no beacon.
-
-<p align="center">
-  <img src="docs/pong-reported-speed.svg" alt="On a 0.4 Mbps connection, Chromium reported 10 Mbps. Pong reported 0.4 Mbps." width="100%">
-</p>
-
-<p align="center">
-  <img src="docs/pong-three-rows.svg" alt="Chromium reported 10 Mbps, downloaded 456 KB, and Buy waited 2.9 seconds. Pong reported 0.4 Mbps, downloaded 24 KB, and Buy was ready in 0.9 seconds." width="100%">
-</p>
+The cutoffs are defaults: 1.2 Mbps and 700 ms to first byte for `full`, 600 kbps and 2.5 s to first byte for `lean`. They are not a measurement of the public internet. One script tag. No speed test, no account, no beacon.
 
 The same split is any button. The label and the few words it needs stay. The heavy media waits.
 
@@ -27,7 +19,11 @@ The same split is any button. The label and the few words it needs stay. The hea
 Same slow connection, two copies of the shop. Without Pong, the video, the reviews, and the recommendations load, and Buy sits there. With Pong, Buy works, and those parts wait.
 
 <p align="center">
-  <img src="pongvsnopong.gif" alt="Same slow connection. Without Pong, a product video buffers and Buy stays dead. With Pong, Buy works, and the video, reviews, and recommendations are skipped." width="100%">
+  <img src="docs/pong-buy-works.svg" alt="Time until Buy works on a 400 kbps connection. Without Pong, 2.9 seconds. With Pong, 0.9 seconds." width="100%">
+</p>
+
+<p align="center">
+  <img src="https://github.com/omkharche8/pong/raw/main/pongvsnopong.gif" alt="Same slow connection. Without Pong, a product video buffers and Buy stays dead. With Pong, Buy works, and the video, reviews, and recommendations are skipped." width="100%">
 </p>
 
 ## How it works
@@ -51,7 +47,7 @@ Copy `pong.js` onto your site and put it in the document head:
 
 `async` and `defer` are fine. If the script arrives after some files have already loaded, Pong reads the timing entries the browser kept.
 
-Until the first usable response, `Pong.tier` is `null` and `<html>` has no `data-pong` attribute. Build the essential page for that moment. An empty attribute is the signal to stay on that page, including the first second.
+Until the first usable response, `Pong.tier` is `null` and `<html>` has no `data-pong` attribute. Build the essential page for that moment. The attribute is either absent or one of `minimal`, `lean`, `full`, and `offline`. Absent means there is not enough evidence yet, including when `pong.js` never loads. The button and the words it needs have to work in that case.
 
 Adapting an app that already has URLs in the HTML is a fixed procedure. Follow [ADAPT.md](ADAPT.md). The short version: put `pong.js` in the document head, leave the essential action in the first HTML, and move every heavy URL onto `data-pong-src` or `data-pong-srcset`. An import inside the application bundle runs after that bundle has already downloaded.
 
@@ -60,9 +56,9 @@ Adapting an app that already has URLs in the HTML is a fixed procedure. Follow [
 | Tier | When Pong chooses it | What you load |
 |---|---|---|
 | `null` | No usable sample yet | Essential UI only. This is the start of every visit. |
-| `minimal` | Slower than 600 kbps, or a round trip over 2.5 s | Essential UI, and at most one small image. No prefetch, no second library. |
-| `lean` | At least 600 kbps and a round trip within 2.5 s | Smaller images, lazy content below the fold. No autoplay video, no heavy library. |
-| `full` | At least 1.2 Mbps, a round trip within 700 ms, and recent failures at or below 10% | Hero media, prefetch, non-critical JavaScript. |
+| `minimal` | Slower than 600 kbps, or a time to first byte over 2.5 s | Essential UI, and at most one small image. No prefetch, no second library. |
+| `lean` | At least 600 kbps and a time to first byte within 2.5 s | Smaller images, lazy content below the fold. No autoplay video, no heavy library. |
+| `full` | At least 1.2 Mbps, a time to first byte within 700 ms, and recent failures at or below 10% | Hero media, prefetch, non-critical JavaScript. |
 | `offline` | The browser is offline, or two recent failures and 1.5 s with no success | The page already on screen. Queue writes. Say that the device is offline. |
 
 Rates are **bits** per second. `Pong.bps` is a bit rate. Divide by 1,000,000 for Mbps.
@@ -71,9 +67,25 @@ Downgrades happen on two weak responses, with no pause. Upgrades wait for three 
 
 On `minimal` and on `null`, keep the button and leave the heavy media off. `null` is the start of every visit. On `lean`, a smaller image can start. On `full`, the film and the extra library can start.
 
-The charts above are one Chromium run on 12 December 2026. The connection was 400 kbps. Chromium’s speed report was set to 4g and 10 Mbps. The page was 456 KB: a 24 KB product, an 80 KB hero, 48 KB of reviews, 48 KB of recommendations, and a 256 KB film. `pong.js` is 12,019 bytes and is outside those bars.
+Those cutoffs are the defaults in the source. The browser harness further down is a separate run on a shaped local server. It does not inject `navigator.connection`. A blank Chromium page on this machine reported `effectiveType` `4g`, `downlink` 10, and `rtt` 0. That is the API on the machine, not the shaped server. `downlink` is capped at 10, so 10 is the ceiling of the field. Pong does not read it unless `seedFromConnectionApi` is on. In the product-first run below, the 400 kbps path finished `minimal`.
 
-On a faster path the tier rises and more of the page is allowed. At 750 kbps the tier was `lean`: 152 KB downloaded, and the product arrived in 375 ms instead of 1,420 ms. At 5 Mbps the tier was `full`: both pages moved 456 KB, and the product arrived in 97 ms instead of 262 ms.
+A product-first comparison on the same server, Chromium 160.0.8195.19, three cold trials, 12 December 2026, asks for the 24 KB product before any optional file. Buy-ready is the moment the button text changes, after the product body arrives. Tier time is when the tier was first named. Asset bytes do not include `pong.js` (13,445 bytes), which the Pong page loads from the head.
+
+| Path | Product, no Pong | Product, with Pong | Buy, no Pong | Buy, with Pong | Tier named | Asset bytes, no Pong | Asset bytes, with Pong |
+|---|---|---|---|---|---|---|---|
+| 5 Mbps, 40 ms | 244 ms | 91 ms | 244 ms | 91 ms | `full` at 91 ms | 466,944 | 466,944 |
+| 750 kbps, 100 ms | 1,420 ms | 374 ms | 1,421 ms | 374 ms | `lean` at 375 ms | 466,944 | 155,648 |
+| 400 kbps, 400 ms | 2,865 ms | 902 ms | 2,866 ms | 902 ms | `minimal` at 902 ms | 466,944 | 24,576 |
+
+Numbers are medians. At 5 Mbps both pages move the same bytes and the tier is `full`. At 750 kbps the film and the recommendations stay off. At 400 kbps only the product is fetched.
+
+<p align="center">
+  <img src="docs/pong-product-ready.svg" alt="Time until the product is ready. At 5 Mbps, 244 ms without Pong and 91 ms with Pong. At 750 kbps, 1,420 ms and 374 ms. At 400 kbps, 2,865 ms and 902 ms." width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/pong-bytes.svg" alt="How much of the shop downloads. At 5 Mbps both pages move 456 KB. At 750 kbps, 456 KB without Pong and 152 KB with Pong. At 400 kbps, 456 KB and 24 KB." width="100%">
+</p>
 
 [Ookla’s Speedtest Global Index](https://www.speedtest.net/global-index) for October 2026 puts the global mobile median at 112.85 Mbps and 24 ms. A path that fast is `full`. Pong helps on the visit whose path to your server is slow, including a fast phone in front of a slow origin. The [2025 Web Almanac](https://almanac.httparchive.org/en/2025/page-weight) puts the median mobile home page at 2.56 MB. At a steady 0.4 Mbps, sending all of that is about 51 seconds of transfer.
 
@@ -88,7 +100,7 @@ A `<script src="charts.js">` in the HTML is requested immediately, before Pong h
 The attribute is on `<html>`, and it is set before the `pong:change` event.
 
 ```css
-/* Essential layout is the base. No attribute means "not enough evidence yet". */
+/* Essential layout is the base. No attribute means the script has not classified yet, or it never loaded. */
 
 .extras,
 .charts { display: none; }
@@ -111,7 +123,7 @@ Leave the URL off `src` and `srcset`. Pong copies `data-pong-src` onto `src`, `d
 <script data-pong-src="/charts.js" data-pong-min="full"></script>
 ```
 
-`img`, `video`, `audio`, `iframe`, and `script` use `src`. A `source` inside `picture` uses `srcset`. A stylesheet uses `href` on a `link`. Nodes added later are picked up on their own. A `srcset` or `poster` left in the HTML is still requested. Take it out and put it on the `data-pong-*` attribute.
+`img`, `video`, `audio`, `iframe`, and `script` use `src`. A `source` inside `picture` uses `srcset`. A stylesheet uses `href` on a `link`. Nodes added later are picked up from that added subtree. A `srcset` left in the HTML is still requested. Take it out and put the list on `data-pong-srcset`. A `poster` left on a video is still requested. Pong does not copy a poster, so remove that URL from the HTML.
 
 ### Branch yourself when the markup is not enough
 
@@ -192,7 +204,7 @@ Pong has no page of its own to open. The check is the app you put it in.
 2. Open the page and look at `<html data-pong>` and, in the console, `Pong.tier`.
 3. In the browser’s network panel, turn on a slow throttle and reload with the cache disabled.
 
-A cached file has `transferSize` 0, and Pong ignores it. The page also needs one real response of at least 8 KB, such as an API payload, a script, or an image. A tiny HTML document alone never leaves `null`.
+A cached file has `transferSize` 0, and Pong ignores it. The page also needs one real response whose encoded body is at least 8 KB, such as an API payload, a script, or an image. A tiny HTML document alone never leaves `null`. If `pong.js` never arrives, there is still no attribute, and the essential markup is the whole interface.
 
 What you are checking is your own branch:
 
@@ -204,17 +216,18 @@ A local server with no throttle usually reads `full`, because the path is the sa
 
 ## What a sample is
 
-`Pong.bps` is the median bit rate of the last five usable responses. `Pong.rtt` is the median time to first byte, in milliseconds. Both stay 0 until the first sample.
+`Pong.bps` is the median bit rate of the last five usable responses. `Pong.rtt` is the median time to first byte, in milliseconds (`responseStart` minus `startTime`). It is not a round trip. Both stay 0 until the first sample.
 
 A response is usable when all of these are true:
 
 - the browser could see its size (same-origin, or the server sent `Timing-Allow-Origin`)
-- it transferred at least 8 KB (`transferSize` of 0 is a cache hit and is ignored)
+- its encoded body is at least 8 KB (`encodedBodySize`, the compressed size). `decodedBodySize` is ignored. If the encoded size is missing, Pong uses `transferSize`. `transferSize` of 0 is a cache hit and is ignored
 - it has a real response start and end
+- a slow transfer does not waive the 8 KB floor
 
 Overlapping responses are one pipe. Six images at once are summed across the time they shared, so each slow-looking file is not its own sample. Responses that do not overlap stay separate.
 
-Tiny files are ignored on purpose. A 2 KB script that finishes in a few milliseconds can look like tens of megabits and pin the page on `full`. A small file counts only when the transfer lasted at least 150 ms, which is too slow to reach `full` by itself. If your only large responses are under 8 KB and also quick, lower `minBytes` knowing that tradeoff:
+Tiny files are ignored on purpose, including slow ones. A 2 KB script can look like a very fast path and pin the page on `full`. If your only large responses are under 8 KB of encoded body, lower `minBytes` knowing that tradeoff:
 
 ```html
 <script src="/pong.js" data-config='{"minBytes":2000}'></script>
@@ -229,7 +242,7 @@ Or, before the script runs:
 
 `Pong.configure({ fullBps: 1500000 })` updates a live session. `Pong.config` is a copy. Changing the copy does nothing.
 
-Leave `seedFromConnectionApi` off. It defaults to `false`. Turning it on copies `navigator.connection.effectiveType` only while Pong still has no samples. In measurements, that value was `4g` on every shaped slow path.
+Leave `seedFromConnectionApi` off. It defaults to `false`. Turning it on copies `navigator.connection.effectiveType` only while Pong still has no samples. That field is not a measurement of the path to your server. The browser harness does not inject one.
 
 ## API
 
@@ -279,7 +292,7 @@ Pong.on(function (change) { apply(change.tier); });
 
 In React 18, `usePong()` from `ponglib/react` returns `{ tier, bps, rtt }`. The server snapshot and the first client render are `{ tier: null, bps: 0, rtt: 0 }`. Render the essential tree on every tier. Render a heavy child only when `tier` allows it. React is an optional peer dependency. The core package does not import it.
 
-The orders for editing an existing app are in [ADAPT.md](ADAPT.md). The package is `pong.js`, `pong.mjs`, `pong.d.ts`, and no runtime dependencies.
+The orders for editing an existing app are in [ADAPT.md](ADAPT.md). The published package ships `pong.js`, `pong.mjs`, `pong.d.ts`, `react.mjs`, `react.d.ts`, `src/`, `ADAPT.md`, `README.md`, and `LICENSE`. It has no runtime dependencies. The demo clip stays in the git repository and is not part of the npm tarball.
 
 ## What it will not do
 
@@ -287,7 +300,9 @@ The orders for editing an existing app are in [ADAPT.md](ADAPT.md). The package 
 - It will not report the result to a server. Nothing leaves the page.
 - It will not rewrite an image or script that already has a URL. `data-pong-src` and `data-pong-srcset` are the opt-in. You still choose everything else from the tier.
 - It will not throw because `navigator.connection`, `PerformanceObserver`, `fetch`, or `document` is missing. With no document, `Pong.tier` stays `null` and the essential page stands on its own. That covers server rendering, workers, and old engines.
-- It will not treat a warm cache as a slow connection. Cached responses add no sample. A return visit that only hits cache stays on the essential UI until some uncached response arrives: at least 8 KB, or a smaller one that took 150 ms or more. An API response you were already sending is the right sample. Do not add a dummy request just to feed Pong.
+- It will not treat a warm cache as a slow connection. Cached responses add no sample. A return visit that only hits cache stays on the essential UI until some uncached response arrives with at least 8 KB of encoded body. An API response you were already sending is the right sample. Do not add a dummy request just to feed Pong.
+- It will not treat `online` as proof that the path is back. The event clears the offline bookkeeping. The tier leaves `offline` when a new usable response arrives, or when you opted into `recheck` and that same-origin refetch succeeds. A failure that started while the browser was offline does not count toward loss or toward a later offline decision.
+- It does nothing useful when every sample is already in `full`. The four rate and time cutoffs are defaults, not a study of real networks.
 
 ## Limits worth knowing
 
@@ -313,16 +328,16 @@ Pong.configure({ recheck: true });
 
 | Browser | What Pong uses |
 |---|---|
-| Firefox | Resource Timing only. No connection API exists. This is a primary path, and it is part of `npm test`. |
+| Firefox | Resource Timing only. No connection API exists. This is a primary path, and it is part of `npm run test:browser`. |
 | Safari and iOS WebKit | The same timing path. Resource Timing has been there since Safari 11.1. There is no connection API. Playwright's WebKit was measured on this machine. |
-| Chromium | Resource Timing. `navigator.connection` is reported on `support` and is not allowed to set the tier. |
+| Chromium | Resource Timing. `navigator.connection` is reported on `support` when the browser has it, and is not allowed to set the tier. A missing API stays missing. |
 | Server render, worker, very old engine | The script does not throw. `tier` stays `null`. Ship the essential UI and you are done. |
 
 The classic file is `pong.js` (a script tag, and `require`). The module is `pong.mjs`.
 
-## Measured defaults
+## Harness readings
 
-These numbers are from the library’s own harness, not from a page you have to run. A local server writes a 24 KB body at a fixed bit rate, with a time-to-first-byte delay. The page requests that body one at a time for 10 seconds and reads each body. One profile sends four bodies at once through a shared 750 kbps pipe. Firefox is the timing-only engine. Chromium is run again with `navigator.connection` removed, and once more with the API forced to report `4g` / 10 Mbps on a 400 kbps path.
+These rows are from `npm run test:browser` on one machine, not a calibration of the defaults above. A local server writes a 24 KB body at a fixed bit rate, with a time-to-first-byte delay. The page requests that body one at a time for 10 seconds and reads each body. One profile sends four bodies at once through a shared 750 kbps pipe. Firefox is the timing-only engine. Chromium is run again with `navigator.connection` removed. The harness does not inject `effectiveType` or `downlink`. The "settle" column is the poll that already shows the expected tier, which is later than the history row that first named it.
 
 Chromium and WebKit in this table were measured on this machine on 12 December 2026. Firefox would not relaunch in that pass, so the Firefox column is the earlier run from the same machine and the same day. WebKit reported no connection API.
 
@@ -339,7 +354,7 @@ Chromium and WebKit in this table were measured on this machine on 12 December 2
 
 On the shared pipe, the first finished file still looks like a fraction of the path (`minimal`, about 188 kbps in Chromium and about 375 kbps in WebKit). Once the overlapping transfers are folded together, the median is about 746 kbps and the tier settles on `lean`.
 
-Chromium with `navigator.connection` removed matched fast, 3G, slow 3G, and the shared pipe. The run that forced the API to report `4g` and 10 Mbps, while the server was on slow 3G, still ended `minimal`.
+Chromium with `navigator.connection` removed matched fast, 3G, slow 3G, and the shared pipe.
 
 A steady profile must stay on its tier once it arrives. One 88 Mbps sample injected into a 750 kbps stream must not move the tier to `full`. The gzipped classic build must stay under 5 KB. The library must add no request of its own unless `recheck` is on.
 
@@ -347,14 +362,20 @@ A steady profile must stay on its tier once it arrives. One 88 Mbps sample injec
 
 ```bash
 npm install
-npx playwright install chromium firefox
-npm test          # unit tests, size budget, then Firefox and Chromium
-npm run test:unit # classifier and runtime only
+npm test    # build, unit tests, size budget, TypeScript consumer
+
+npx playwright install chromium firefox webkit
+npm run test:browser
+# optional: PONG_ENGINE=chromium,webkit npm run test:browser
+
+npm run test:compare
+# product-first Chromium comparison, three cold trials
+# writes test/results/compare-chromium.json
 ```
 
 WebKit is included when Playwright can launch it. If it cannot, the run writes `test/results/webkit-skipped.json`.
 
-`src/classify.mjs` is the pure tier math and has no DOM. `src/runtime.mjs` is the observers and the `fetch` / `XMLHttpRequest` failure counting. `npm run build` writes `pong.js` and `pong.mjs` from those files. The fetch and XHR wrappers only count failures. They do not read bodies, and a failure is tagged with the online state from when the request **started**, so an error that began while offline cannot hold the tier down after the connection returns.
+`src/classify.mjs` is the pure tier math and has no DOM. `src/runtime.mjs` is the observers and the `fetch` / `XMLHttpRequest` failure counting. `npm run build` writes `pong.js` and `pong.mjs` from those files. The fetch and XHR wrappers only count failures. They do not read bodies, and a failure is tagged with the online state from when the request started. A failure that started while offline is ignored by the loss ratio and by the offline tally once `navigator.onLine` is true again. The browser's `online` event does not by itself leave `offline`.
 
 ## License
 

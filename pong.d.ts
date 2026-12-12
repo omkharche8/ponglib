@@ -34,9 +34,9 @@ export interface PongConfig {
   fullBps: number;
   /** Bits per second required for `lean`. Default 600_000 (600 kbps). */
   leanBps: number;
-  /** Max round trip, in ms, still allowed for `full`. Default 700. */
+  /** Max time to first byte, in ms, still allowed for `full`. Default 700. The field name is historical. */
   fullRtt: number;
-  /** Max round trip, in ms, still allowed for `lean`. Default 2500. */
+  /** Max time to first byte, in ms, still allowed for `lean`. Default 2500. */
   leanRtt: number;
   /** Median window length. Default 5. */
   window: number;
@@ -46,7 +46,7 @@ export interface PongConfig {
   downSamples: number;
   /** Quiet time, in ms, before an upgrade. Downgrades do not wait. Default 800. */
   minDwell: number;
-  /** Ignore responses smaller than this many bytes. Default 8000. */
+  /** Ignore responses whose encoded body is smaller than this. Default 8000. Duration does not waive it. */
   minBytes: number;
   /** Clamp a single sample to this many bits per second. Default 50_000_000. */
   maxBps: number;
@@ -56,12 +56,12 @@ export interface PongConfig {
   offlineErrors: number;
   /**
    * When false (the default), navigator.connection is ignored.
-   * Leave this off. In testing, seeding from effectiveType marked a 400 kbps path as 4g.
+   * Leave this off. effectiveType is not a measurement of the path to your server.
    */
   seedFromConnectionApi: boolean;
   /**
-   * A response under minBytes is usable only when its transfer lasted at least this many milliseconds.
-   * Default 150. A short tiny file can look like tens of megabits, so it stays ignored.
+   * Kept so older configs still parse. A response under minBytes is ignored
+   * however long it took. Default 150. It does not admit a small sample.
    */
   minTransfer: number;
   /**

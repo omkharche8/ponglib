@@ -16,7 +16,7 @@ An `import` inside the application bundle runs after that bundle, the CSS, and t
 
 2. Keep the essential action in the first HTML with its real URL. That is the form, the article, the checkout button, the search box, and one small image. A visit with no `data-pong` attribute must still be able to finish that action.
 
-3. Take every heavy URL out of any attribute or CSS the browser fetches on its own. Fetching attributes include `src`, `srcset`, `href` on a preload or a heavy stylesheet, `imagesrcset`, `poster`, and `rel="preload"` or `rel="modulepreload"`. A CSS `url()` on a hero is the same. `display: none` does not cancel a URL that is already in the document.
+3. Take every heavy URL out of any attribute or CSS the browser fetches on its own. Fetching attributes include `src`, `srcset`, `href` on a preload or a heavy stylesheet, `imagesrcset`, and `rel="preload"` or `rel="modulepreload"`. A CSS `url()` on a hero is the same. A `poster` left on a video is still fetched, and Pong has no attribute that replaces it, so remove that URL from the HTML. `display: none` does not cancel a URL that is already in the document.
 
 4. Put the heavy URL on `data-pong-src`. Put a responsive list on `data-pong-srcset` and the matching slot sizes on `data-pong-sizes`. Pong copies those onto `src`, `srcset`, and `sizes` when the tier is high enough. It does not remove them if the tier falls.
 
@@ -73,7 +73,7 @@ function Product() {
 - Throttled: `<html data-pong>` becomes `minimal` or `lean`. The heavy URLs are absent from the network panel. The essential action works.
 - Unthrottled, on a normal path to your own server: the attribute becomes `full`, and the heavy URLs start.
 - With no attribute yet, the essential action still works.
-- `Pong.explain().text` names a tier. If it says there is no usable sample, stop. Cached responses, files under 8 KB that finished quickly, cross-origin responses without `Timing-Allow-Origin`, and a `fetch` whose body was never read do not count. A CDN asset needs `Timing-Allow-Origin: *` or it teaches Pong nothing. Fix that header, or keep using a same-origin response the app already requests. Do not add a probe file.
+- `Pong.explain().text` names a tier. If it says there is no usable sample, stop. Cached responses, encoded bodies under 8 KB, cross-origin responses without `Timing-Allow-Origin`, and a `fetch` whose body was never read do not count. A CDN asset needs `Timing-Allow-Origin: *` or it teaches Pong nothing. Fix that header, or keep using a same-origin response the app already requests. Do not add a probe file.
 
 ## Tiers
 

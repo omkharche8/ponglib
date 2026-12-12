@@ -1,224 +1,834 @@
-[
-  {
-    "engine": "chromium",
-    "profile": "fast",
-    "mode": "without",
-    "essentialMs": 262,
-    "tier": null,
-    "started": [
-      "hero",
-      "reviews",
-      "recommendations",
-      "film",
-      "product"
-    ],
-    "finished": [
-      {
-        "name": "product",
-        "bytes": 24576,
-        "status": 200
-      },
-      {
-        "name": "reviews",
-        "bytes": 49152,
-        "status": 200
-      },
-      {
-        "name": "recommendations",
-        "bytes": 49152,
-        "status": 200
-      },
-      {
-        "name": "hero",
-        "bytes": 81920,
-        "status": 200
-      },
-      {
-        "name": "film",
-        "bytes": 262144,
-        "status": 200
-      }
-    ],
-    "bytes": 466944,
-    "heavyBytes": 442368
+{
+  "engine": "chromium",
+  "browserVersion": "160.0.8195.19",
+  "trials": 3,
+  "ranAt": "2026-12-12T15:29:31.712Z",
+  "libraryBytes": 13445,
+  "libraryNote": "pong.js bytes are outside the asset totals. The with-Pong page loads that file from the head.",
+  "method": "Both modes call fetch for the 24 KB product first. The baseline then fetches hero, reviews, recommendations, and film. The Pong page does not put those URLs in fetching attributes until the tier allows them. No optional preload runs before the product. navigator.connection is not injected.",
+  "connectionOnThisMachine": {
+    "status": "present",
+    "effectiveType": "4g",
+    "downlink": 10,
+    "rtt": 0,
+    "saveData": false,
+    "note": "This is the browser API on this machine. It is not a reading of the shaped server path, and downlink is defined to be capped."
   },
-  {
-    "engine": "chromium",
-    "profile": "fast",
-    "mode": "with",
-    "essentialMs": 97,
-    "tier": "full",
-    "started": [
-      "product",
-      "hero",
-      "reviews",
-      "recommendations",
-      "film"
-    ],
-    "finished": [
-      {
-        "name": "product",
-        "bytes": 24576,
-        "status": 200
+  "profiles": {
+    "fast": {
+      "settings": {
+        "bps": 5000000,
+        "latencyMs": 40,
+        "loss": 0
       },
-      {
-        "name": "reviews",
-        "bytes": 49152,
-        "status": 200
+      "without": {
+        "productMs": 244,
+        "buyMs": 244,
+        "tierMs": null,
+        "bytes": 466944,
+        "heavyBytes": 442368,
+        "tier": [
+          null,
+          null,
+          null
+        ]
       },
-      {
-        "name": "recommendations",
-        "bytes": 49152,
-        "status": 200
-      },
-      {
-        "name": "hero",
-        "bytes": 81920,
-        "status": 200
-      },
-      {
-        "name": "film",
-        "bytes": 262144,
-        "status": 200
+      "with": {
+        "productMs": 91,
+        "buyMs": 91,
+        "tierMs": 91,
+        "bytes": 466944,
+        "heavyBytes": 442368,
+        "tier": [
+          "full",
+          "full",
+          "full"
+        ]
       }
-    ],
-    "bytes": 466944,
-    "heavyBytes": 442368
+    },
+    "3g": {
+      "settings": {
+        "bps": 750000,
+        "latencyMs": 100,
+        "loss": 0
+      },
+      "without": {
+        "productMs": 1420,
+        "buyMs": 1421,
+        "tierMs": null,
+        "bytes": 466944,
+        "heavyBytes": 442368,
+        "tier": [
+          null,
+          null,
+          null
+        ]
+      },
+      "with": {
+        "productMs": 374,
+        "buyMs": 374,
+        "tierMs": 375,
+        "bytes": 155648,
+        "heavyBytes": 131072,
+        "tier": [
+          "lean",
+          "lean",
+          "lean"
+        ]
+      }
+    },
+    "slow3g": {
+      "settings": {
+        "bps": 400000,
+        "latencyMs": 400,
+        "loss": 0
+      },
+      "without": {
+        "productMs": 2865,
+        "buyMs": 2866,
+        "tierMs": null,
+        "bytes": 466944,
+        "heavyBytes": 442368,
+        "tier": [
+          null,
+          null,
+          null
+        ]
+      },
+      "with": {
+        "productMs": 902,
+        "buyMs": 902,
+        "tierMs": 902,
+        "bytes": 24576,
+        "heavyBytes": 0,
+        "tier": [
+          "minimal",
+          "minimal",
+          "minimal"
+        ]
+      }
+    }
   },
-  {
-    "engine": "chromium",
-    "profile": "3g",
-    "mode": "without",
-    "essentialMs": 1420,
-    "tier": null,
-    "started": [
-      "hero",
-      "reviews",
-      "recommendations",
-      "film",
-      "product"
-    ],
-    "finished": [
-      {
-        "name": "product",
-        "bytes": 24576,
-        "status": 200
-      },
-      {
-        "name": "reviews",
-        "bytes": 49152,
-        "status": 200
-      },
-      {
-        "name": "recommendations",
-        "bytes": 49152,
-        "status": 200
-      },
-      {
-        "name": "hero",
-        "bytes": 81920,
-        "status": 200
-      },
-      {
-        "name": "film",
-        "bytes": 262144,
-        "status": 200
-      }
-    ],
-    "bytes": 466944,
-    "heavyBytes": 442368
-  },
-  {
-    "engine": "chromium",
-    "profile": "3g",
-    "mode": "with",
-    "essentialMs": 375,
-    "tier": "lean",
-    "started": [
-      "product",
-      "hero",
-      "reviews"
-    ],
-    "finished": [
-      {
-        "name": "product",
-        "bytes": 24576,
-        "status": 200
-      },
-      {
-        "name": "reviews",
-        "bytes": 49152,
-        "status": 200
-      },
-      {
-        "name": "hero",
-        "bytes": 81920,
-        "status": 200
-      }
-    ],
-    "bytes": 155648,
-    "heavyBytes": 131072
-  },
-  {
-    "engine": "chromium",
-    "profile": "slow3g",
-    "mode": "without",
-    "essentialMs": 2867,
-    "tier": null,
-    "started": [
-      "hero",
-      "reviews",
-      "recommendations",
-      "film",
-      "product"
-    ],
-    "finished": [
-      {
-        "name": "product",
-        "bytes": 24576,
-        "status": 200
-      },
-      {
-        "name": "reviews",
-        "bytes": 49152,
-        "status": 200
-      },
-      {
-        "name": "recommendations",
-        "bytes": 49152,
-        "status": 200
-      },
-      {
-        "name": "hero",
-        "bytes": 81920,
-        "status": 200
-      },
-      {
-        "name": "film",
-        "bytes": 262144,
-        "status": 200
-      }
-    ],
-    "bytes": 466944,
-    "heavyBytes": 442368
-  },
-  {
-    "engine": "chromium",
-    "profile": "slow3g",
-    "mode": "with",
-    "essentialMs": 904,
-    "tier": "minimal",
-    "started": [
-      "product"
-    ],
-    "finished": [
-      {
-        "name": "product",
-        "bytes": 24576,
-        "status": 200
-      }
-    ],
-    "bytes": 24576,
-    "heavyBytes": 0
-  }
-]
+  "trialsRaw": [
+    {
+      "profile": "fast",
+      "mode": "without",
+      "productMs": 255,
+      "buyMs": 256,
+      "tierMs": null,
+      "tier": null,
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 0,
+      "trial": 1
+    },
+    {
+      "profile": "fast",
+      "mode": "without",
+      "productMs": 244,
+      "buyMs": 244,
+      "tierMs": null,
+      "tier": null,
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 0,
+      "trial": 2
+    },
+    {
+      "profile": "fast",
+      "mode": "without",
+      "productMs": 243,
+      "buyMs": 244,
+      "tierMs": null,
+      "tier": null,
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 0,
+      "trial": 3
+    },
+    {
+      "profile": "fast",
+      "mode": "with",
+      "productMs": 91,
+      "buyMs": 91,
+      "tierMs": 91,
+      "tier": "full",
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 13445,
+      "trial": 1
+    },
+    {
+      "profile": "fast",
+      "mode": "with",
+      "productMs": 91,
+      "buyMs": 91,
+      "tierMs": 91,
+      "tier": "full",
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 13445,
+      "trial": 2
+    },
+    {
+      "profile": "fast",
+      "mode": "with",
+      "productMs": 95,
+      "buyMs": 95,
+      "tierMs": 95,
+      "tier": "full",
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 13445,
+      "trial": 3
+    },
+    {
+      "profile": "3g",
+      "mode": "without",
+      "productMs": 1420,
+      "buyMs": 1421,
+      "tierMs": null,
+      "tier": null,
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 0,
+      "trial": 1
+    },
+    {
+      "profile": "3g",
+      "mode": "without",
+      "productMs": 1411,
+      "buyMs": 1412,
+      "tierMs": null,
+      "tier": null,
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 0,
+      "trial": 2
+    },
+    {
+      "profile": "3g",
+      "mode": "without",
+      "productMs": 1423,
+      "buyMs": 1423,
+      "tierMs": null,
+      "tier": null,
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 0,
+      "trial": 3
+    },
+    {
+      "profile": "3g",
+      "mode": "with",
+      "productMs": 374,
+      "buyMs": 374,
+      "tierMs": 375,
+      "tier": "lean",
+      "started": [
+        "product",
+        "hero",
+        "reviews"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        }
+      ],
+      "bytes": 155648,
+      "heavyBytes": 131072,
+      "pongBytes": 13445,
+      "trial": 1
+    },
+    {
+      "profile": "3g",
+      "mode": "with",
+      "productMs": 373,
+      "buyMs": 373,
+      "tierMs": 374,
+      "tier": "lean",
+      "started": [
+        "product",
+        "hero",
+        "reviews"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        }
+      ],
+      "bytes": 155648,
+      "heavyBytes": 131072,
+      "pongBytes": 13445,
+      "trial": 2
+    },
+    {
+      "profile": "3g",
+      "mode": "with",
+      "productMs": 378,
+      "buyMs": 378,
+      "tierMs": 378,
+      "tier": "lean",
+      "started": [
+        "product",
+        "hero",
+        "reviews"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        }
+      ],
+      "bytes": 155648,
+      "heavyBytes": 131072,
+      "pongBytes": 13445,
+      "trial": 3
+    },
+    {
+      "profile": "slow3g",
+      "mode": "without",
+      "productMs": 2865,
+      "buyMs": 2866,
+      "tierMs": null,
+      "tier": null,
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 0,
+      "trial": 1
+    },
+    {
+      "profile": "slow3g",
+      "mode": "without",
+      "productMs": 2864,
+      "buyMs": 2865,
+      "tierMs": null,
+      "tier": null,
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 0,
+      "trial": 2
+    },
+    {
+      "profile": "slow3g",
+      "mode": "without",
+      "productMs": 2867,
+      "buyMs": 2867,
+      "tierMs": null,
+      "tier": null,
+      "started": [
+        "product",
+        "hero",
+        "reviews",
+        "recommendations",
+        "film"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        },
+        {
+          "name": "reviews",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "recommendations",
+          "bytes": 49152,
+          "status": 200
+        },
+        {
+          "name": "hero",
+          "bytes": 81920,
+          "status": 200
+        },
+        {
+          "name": "film",
+          "bytes": 262144,
+          "status": 200
+        }
+      ],
+      "bytes": 466944,
+      "heavyBytes": 442368,
+      "pongBytes": 0,
+      "trial": 3
+    },
+    {
+      "profile": "slow3g",
+      "mode": "with",
+      "productMs": 902,
+      "buyMs": 902,
+      "tierMs": 902,
+      "tier": "minimal",
+      "started": [
+        "product"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        }
+      ],
+      "bytes": 24576,
+      "heavyBytes": 0,
+      "pongBytes": 13445,
+      "trial": 1
+    },
+    {
+      "profile": "slow3g",
+      "mode": "with",
+      "productMs": 902,
+      "buyMs": 902,
+      "tierMs": 902,
+      "tier": "minimal",
+      "started": [
+        "product"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        }
+      ],
+      "bytes": 24576,
+      "heavyBytes": 0,
+      "pongBytes": 13445,
+      "trial": 2
+    },
+    {
+      "profile": "slow3g",
+      "mode": "with",
+      "productMs": 902,
+      "buyMs": 902,
+      "tierMs": 902,
+      "tier": "minimal",
+      "started": [
+        "product"
+      ],
+      "finished": [
+        {
+          "name": "product",
+          "bytes": 24576,
+          "status": 200
+        }
+      ],
+      "bytes": 24576,
+      "heavyBytes": 0,
+      "pongBytes": 13445,
+      "trial": 3
+    }
+  ]
+}

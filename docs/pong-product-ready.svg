@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="404" viewBox="0 0 800 404" role="img" aria-label="Time until the product is ready in milliseconds: 5 Mbps 244 vs 91, 750 kbps 1420 vs 374, 400 kbps 2865 vs 902">
+  <title>Time until the product is ready in milliseconds: 5 Mbps 244 vs 91, 750 kbps 1420 vs 374, 400 kbps 2865 vs 902</title>
+  <rect width="800" height="404" fill="#ffffff"/>
+  <text x="48" y="54" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#15181a" text-anchor="start">Time until the product is ready.</text>
+  <text x="48" y="84" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#6d7378" text-anchor="start">The button uses this same moment.</text>
+  <rect x="588" y="40" width="11" height="11" fill="#24282b"/>
+  <text x="607" y="50" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#33383c" text-anchor="start">Without Pong</text>
+  <rect x="588" y="62" width="11" height="11" fill="#c9a227"/>
+  <text x="607" y="72" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#33383c" text-anchor="start">With Pong</text>
+  <line x1="48" y1="250" x2="752" y2="250" stroke="#e3e3e1" stroke-width="1"/>
+  <rect x="132" y="238.9284467713787" width="60" height="11.07155322862129" fill="#24282b"/>
+  <text x="162" y="224.9284467713787" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">244 ms</text>
+  <rect x="208" y="245.87085514834206" width="60" height="4.129144851657941" fill="#c9a227"/>
+  <text x="238" y="231.87085514834206" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">91 ms</text>
+  <text x="200" y="276" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#33383c" text-anchor="middle">5 Mbps</text>
+  <rect x="332" y="185.5671902268761" width="60" height="64.4328097731239" fill="#24282b"/>
+  <text x="362" y="171.5671902268761" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">1,420 ms</text>
+  <rect x="408" y="233.02966841186736" width="60" height="16.970331588132634" fill="#c9a227"/>
+  <text x="438" y="219.02966841186736" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">374 ms</text>
+  <text x="400" y="276" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#33383c" text-anchor="middle">750 kbps</text>
+  <rect x="532" y="120.0" width="60" height="130.0" fill="#24282b"/>
+  <text x="562" y="106.0" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">2,865 ms</text>
+  <rect x="608" y="209.0715532286213" width="60" height="40.92844677137871" fill="#c9a227"/>
+  <text x="638" y="195.0715532286213" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">902 ms</text>
+  <text x="600" y="276" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#33383c" text-anchor="middle">400 kbps</text>
+  <text x="48" y="330" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#33383c" text-anchor="start">Shorter is better</text>
+  <text x="48" y="358" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6d7378" text-anchor="start">Median of 3 cold Chromium trials (160.0.8195.19), 12 December 2026. The product request starts before any optional file.</text>
+  <text x="48" y="375" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6d7378" text-anchor="start">pong.js is 13,445 bytes and is not included in the byte totals. Buy updates in the same moment the product body arrives.</text>
+</svg>

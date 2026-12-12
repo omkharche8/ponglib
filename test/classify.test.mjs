@@ -71,8 +71,24 @@ describe('median and samples', () => {
       responseStart: 20,
       responseEnd: 420
     }, cfg);
-    assert.ok(slowSmall);
-    assert.ok(slowSmall.bps < 600000);
+    assert.equal(slowSmall, null);
+    assert.equal(judge({
+      transferSize: 7999,
+      encodedBodySize: 7999,
+      startTime: 0,
+      responseStart: 10,
+      responseEnd: 5000
+    }, cfg).skip, 'tiny');
+    const atFloor = readSample({
+      transferSize: 8000,
+      encodedBodySize: 8000,
+      decodedBodySize: 80000,
+      startTime: 100,
+      responseStart: 180,
+      responseEnd: 900
+    }, cfg);
+    assert.equal(atFloor.bytes, 8000);
+    assert.equal(atFloor.ttfb, 80);
     assert.equal(judge({
       transferSize: 0,
       encodedBodySize: 0,
@@ -166,6 +182,8 @@ describe('tiers', () => {
     assert.equal(lossRatio(state, 2200, cfg), 0);
     step(state, 2200, true, cfg, 'timing');
     assert.equal(state.tier, 'full');
+    step(state, 4000, true, cfg, 'timing');
+    assert.equal(state.tier, 'full');
 
     noteOnline(state, 2500);
     noteFailure(state, 3000, true);
@@ -179,6 +197,19 @@ describe('tiers', () => {
     feed(state, 2000000, 80, 5000);
     feed(state, 2000000, 80, 5100);
     feed(state, 2000000, 80, 5200);
+    assert.equal(state.tier, 'full');
+  });
+
+  it('treats online as a hint and leaves offline on one new sample', () => {
+    const state = createState();
+    feed(state, 5000000, 40, 1000);
+    assert.equal(state.tier, 'full');
+    step(state, 2000, false, cfg, 'offline');
+    assert.equal(state.tier, 'offline');
+    const hinted = step(state, 3000, true, cfg, 'online');
+    assert.equal(hinted, null);
+    assert.equal(state.tier, 'offline');
+    feed(state, 5000000, 40, 3100);
     assert.equal(state.tier, 'full');
   });
 

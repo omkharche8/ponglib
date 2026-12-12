@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { attach } from '../src/runtime.mjs';
+import { createPongStore } from '../src/react-store.mjs';
 
 function fakeRoot(options) {
   const opts = options || {};
@@ -63,6 +64,10 @@ function fakeRoot(options) {
   };
   root.XMLHttpRequest = XHR;
   return root;
+}
+
+function fire(xhr, type) {
+  (xhr._all || []).filter((row) => row.type === type).forEach((row) => row.fn());
 }
 
 let seq = 0;
@@ -150,6 +155,56 @@ describe('runtime', () => {
     ]);
     assert.equal(pong.sampleCount, 1);
     assert.equal(pong.tier, 'full');
+  });
+
+  it('counts one failure when one XHR is sent three times and one response is 500', () => {
+    const root = fakeRoot();
+    root.XMLHttpRequest.prototype.addEventListener = function (type, fn) {
+      (this._all || (this._all = [])).push({ type: type, fn: fn });
+    };
+    const pong = attach(root);
+    root.feed([sample(5000000, 30)]);
+    assert.equal(pong.tier, 'full');
+    root.setClock(3000);
+    const xhr = new root.XMLHttpRequest();
+    const appSaw = [];
+    xhr.addEventListener('loadend', function () { appSaw.push(xhr.status); });
+    xhr.open('GET', '/api');
+    xhr.status = 200;
+    xhr.send();
+    xhr.send();
+    xhr.status = 500;
+    xhr.send();
+    const ends = (xhr._all || []).filter((row) => row.type === 'loadend');
+    assert.equal(ends.length, 2);
+    ends.forEach((row) => row.fn());
+    assert.deepEqual(appSaw, [500]);
+    assert.notEqual(pong.tier, 'offline');
+    pong.configure({ offlineErrors: 1 });
+    assert.equal(pong.tier, 'offline');
+    assert.equal(pong.history.filter((row) => row.tier === 'offline').length, 1);
+  });
+
+  it('does not count an aborted send, and counts the next send once', () => {
+    const root = fakeRoot({ config: { offlineErrors: 1 } });
+    root.XMLHttpRequest.prototype.addEventListener = function (type, fn) {
+      (this._all || (this._all = [])).push({ type: type, fn: fn });
+    };
+    const pong = attach(root);
+    root.feed([sample(5000000, 30)]);
+    root.setClock(3000);
+    const xhr = new root.XMLHttpRequest();
+    xhr.open('GET', '/api');
+    xhr.status = 0;
+    xhr.send();
+    xhr.abort();
+    fire(xhr, 'loadend');
+    assert.equal(pong.tier, 'full');
+    xhr.status = 500;
+    xhr.send();
+    fire(xhr, 'loadend');
+    assert.equal(pong.tier, 'offline');
+    assert.equal(pong.history.filter((row) => row.tier === 'offline').length, 1);
   });
 
   it('counts a failed fetch without swallowing the rejection', async () => {
@@ -334,5 +389,163 @@ describe('runtime', () => {
     root.feed([sample(400000, 400)]);
     assert.equal(calls.length, 1);
     assert.equal(scheduled, armed);
+  });
+
+  it('leaves offline on one new sample after the online hint, without an extra fetch', () => {
+    let fetches = 0;
+    const root = fakeRoot();
+    root.fetch = function () { fetches += 1; return Promise.resolve({ ok: true }); };
+    const pong = attach(root);
+    root.feed([sample(5000000, 30)]);
+    assert.equal(pong.tier, 'full');
+    const before = fetches;
+    root.navigator.onLine = false;
+    root.emit('offline');
+    assert.equal(pong.tier, 'offline');
+    root.navigator.onLine = true;
+    root.emit('online');
+    assert.equal(pong.tier, 'offline');
+    root.feed([sample(5000000, 30)]);
+    assert.equal(pong.tier, 'full');
+    assert.equal(fetches, before);
+  });
+
+  it('stays offline when the recovery check keeps failing, and clears it when recheck stops', () => {
+    let timer = null;
+    const calls = [];
+    const root = fakeRoot({ config: { recheck: true, recheckAfter: 1000 } });
+    root.location = { origin: 'https://app.test', href: 'https://app.test/shop' };
+    root.URL = URL;
+    root.setTimeout = function (fn, ms) {
+      timer = { fn: fn, ms: ms };
+      return 1;
+    };
+    root.clearTimeout = function () { timer = null; };
+    root.fetch = function (url) {
+      calls.push(url);
+      return Promise.reject(new Error('still down'));
+    };
+    const pong = attach(root);
+    root.feed([sample(400000, 400)]);
+    assert.equal(pong.tier, 'minimal');
+    root.navigator.onLine = false;
+    root.emit('offline');
+    assert.equal(timer, null);
+    root.navigator.onLine = true;
+    root.emit('online');
+    assert.equal(pong.tier, 'offline');
+    assert.equal(timer.ms, 1000);
+    timer.fn();
+    assert.equal(calls.length, 1);
+    assert.equal(String(calls[0]).indexOf('https://app.test/'), 0);
+    return new Promise(function (resolve) { setTimeout(resolve, 0); }).then(function () {
+      assert.equal(pong.tier, 'offline');
+      assert.equal(timer.ms, 2000);
+      pong.configure({ recheck: false });
+      assert.equal(timer, null);
+    });
+  });
+
+  it('does not arm a node whose placement throws, then arms it once on retry', () => {
+    let failSrc = true;
+    let srcSets = 0;
+    const img = {
+      tagName: 'IMG',
+      attrs: { 'data-pong-src': '/hero.jpg', 'data-pong-min': 'minimal' },
+      getAttribute(name) { return this.attrs[name] || null; },
+      setAttribute(name, value) {
+        if (name === 'src' && failSrc) {
+          failSrc = false;
+          throw new Error('not yet');
+        }
+        if (name === 'src') srcSets += 1;
+        this.attrs[name] = value;
+      }
+    };
+    const root = fakeRoot();
+    root.document.querySelectorAll = function () { return [img]; };
+    const pong = attach(root);
+    root.feed([sample(400000, 400)]);
+    assert.equal(pong.tier, 'minimal');
+    assert.equal(img.attrs.src, undefined);
+    assert.equal(img.attrs['data-pong-armed'], undefined);
+    pong.configure({});
+    assert.equal(img.attrs.src, '/hero.jpg');
+    assert.equal(img.attrs['data-pong-armed'], '1');
+    assert.equal(srcSets, 1);
+    pong.configure({});
+    assert.equal(srcSets, 1);
+  });
+
+  it('counts a repeated buffered entry once inside a long batch', () => {
+    const root = fakeRoot();
+    const pong = attach(root);
+    const entries = [];
+    for (let i = 0; i < 401; i++) {
+      entries.push({
+        name: 'https://app.test/file-' + i,
+        startTime: 1000 + i,
+        responseStart: 1040 + i,
+        responseEnd: 1300 + i,
+        transferSize: 20000,
+        encodedBodySize: 20000
+      });
+    }
+    entries.push({
+      name: entries[0].name,
+      startTime: entries[0].startTime,
+      responseStart: entries[0].responseStart,
+      responseEnd: entries[0].responseEnd,
+      transferSize: 20000,
+      encodedBodySize: 20000
+    });
+    root.feed(entries);
+    assert.equal(pong.sampleCount, 401);
+  });
+
+  it('arms added nodes from the mutation record, not the whole document', () => {
+    let documentScans = 0;
+    const img = {
+      tagName: 'IMG',
+      attrs: { 'data-pong-src': '/late.jpg', 'data-pong-min': 'minimal' },
+      getAttribute(name) { return this.attrs[name] || null; },
+      setAttribute(name, value) { this.attrs[name] = value; },
+      querySelectorAll() { return []; }
+    };
+    const root = fakeRoot();
+    root.document.querySelectorAll = function () {
+      documentScans += 1;
+      return [];
+    };
+    let observe = null;
+    root.MutationObserver = function (fn) {
+      observe = fn;
+      this.observe = function () {};
+    };
+    const pong = attach(root);
+    root.feed([sample(400000, 400)]);
+    assert.equal(pong.tier, 'minimal');
+    const scansBefore = documentScans;
+    observe([{ addedNodes: [img] }]);
+    assert.equal(documentScans, scansBefore);
+    assert.equal(img.attrs.src, '/late.jpg');
+    assert.equal(img.attrs['data-pong-armed'], '1');
+  });
+
+  it('tells a React subscriber when the bit rate changes and the tier stays put', () => {
+    const root = fakeRoot();
+    const pong = attach(root);
+    const store = createPongStore(pong);
+    root.feed([sample(700000, 80)]);
+    assert.equal(pong.tier, 'lean');
+    const first = store.getSnapshot();
+    let notices = 0;
+    store.subscribe(function () { notices += 1; });
+    root.feed([sample(900000, 80)]);
+    assert.equal(pong.tier, 'lean');
+    assert.equal(notices, 1);
+    assert.notEqual(store.getSnapshot(), first);
+    assert.equal(store.getSnapshot().tier, 'lean');
+    assert.ok(store.getSnapshot().bps > first.bps);
   });
 });

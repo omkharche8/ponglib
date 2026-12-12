@@ -54,12 +54,14 @@ function install(root) {
   var cfg = readInitialConfig(root, doc);
   var listeners = [];
   var seen = [];
+  var holdTrim = false;
   var hasRT = false;
   var own = '';
   var quietTimer = 0;
   var recheckTimer = 0;
   var recheckUrl = '';
   var recheckMark = '';
+  var recheckAttempt = 0;
 
   try {
     if (doc.currentScript && doc.currentScript.src) own = String(doc.currentScript.src);
@@ -77,10 +79,8 @@ function install(root) {
     catch (err) { return true; }
   }
 
-  function publish(rec) {
+  function notify(rec) {
     if (!rec) return;
-    try { doc.documentElement.setAttribute('data-pong', rec.tier); }
-    catch (err) { /* attribute is best-effort */ }
     var ev = { type: 'pong:change', detail: rec };
     try { ev = new root.CustomEvent('pong:change', { detail: rec }); }
     catch (err) { /* CustomEvent missing: dispatch the plain object */ }
@@ -92,6 +92,13 @@ function install(root) {
       try { list[i](rec); }
       catch (err) { /* a listener must not break classification */ }
     }
+  }
+
+  function publish(rec) {
+    if (!rec) return;
+    try { doc.documentElement.setAttribute('data-pong', rec.tier); }
+    catch (err) { /* attribute is best-effort */ }
+    notify(rec);
     armNodes(rec.tier);
     armRecheck();
   }
@@ -101,17 +108,37 @@ function install(root) {
   }
 
   function fresh(entry) {
-    var key = String(entry && entry.startTime) + '|' + String(entry && entry.name);
+    var key = String(entry && entry.startTime) + '|' + String(entry && entry.name) + '|' + String(entry && entry.responseEnd);
     var i;
     for (i = seen.length - 1; i >= 0; i--) if (seen[i] === key) return false;
     seen.push(key);
-    if (seen.length > 400) seen.shift();
     return true;
+  }
+
+  function trimSeen() {
+    if (holdTrim) return;
+    if (seen.length > 400) seen.splice(0, seen.length - 400);
+  }
+
+  function isPageUrl(url) {
+    var text = String(url || '');
+    if (text.indexOf('http') !== 0) return false;
+    var loc = null;
+    try { loc = root.location; }
+    catch (err) { loc = null; }
+    if (!loc || !loc.origin) return true;
+    try {
+      var URLCtor = root.URL;
+      if (typeof URLCtor !== 'function') return false;
+      return new URLCtor(text, loc.href).origin === loc.origin;
+    } catch (err) { return false; }
   }
 
   function take(entries) {
     var list = entries || [];
     var any = false;
+    var beforeBps = state.bps;
+    var beforeRtt = state.rtt;
     var t = now();
     var i;
     for (i = 0; i < list.length; i++) {
@@ -124,21 +151,46 @@ function install(root) {
         continue;
       }
       absorb(state, judged, t, cfg);
-      if (judged.bytes <= cfg.recheckMax && entry.name && String(entry.name).indexOf('http') === 0) {
-        recheckUrl = String(entry.name);
-      }
+      if (judged.bytes <= cfg.recheckMax && isPageUrl(entry.name)) recheckUrl = String(entry.name);
       any = true;
     }
+    trimSeen();
     if (any) {
       clearQuiet();
       clearRecheck();
-      publish(step(state, t, line(), cfg, 'timing'));
-      armRecheck();
+      var rec = step(state, t, line(), cfg, 'timing');
+      if (rec) publish(rec);
+      else if (state.bps !== beforeBps || state.rtt !== beforeRtt) {
+        notify({
+          t: Math.round(t),
+          tier: state.tier,
+          prev: state.tier,
+          bps: Math.round(state.bps),
+          rtt: Math.round(state.rtt),
+          reason: 'timing',
+          samples: state.total
+        });
+        armRecheck();
+      } else armRecheck();
     }
   }
 
   function rankOf(tier) {
     return tier === 'full' ? 3 : tier === 'lean' ? 2 : tier === 'minimal' ? 1 : 0;
+  }
+
+  function consider(node, have) {
+    if (!node || !node.getAttribute || node.getAttribute('data-pong-armed')) return;
+    var min = node.getAttribute('data-pong-min') || 'full';
+    var need = min === 'minimal' ? 1 : min === 'lean' ? 2 : 3;
+    if (have < need) return;
+    var url = node.getAttribute('data-pong-src');
+    var srcset = node.getAttribute('data-pong-srcset');
+    if (!url && !srcset) return;
+    try { place(node, url, srcset); }
+    catch (err) { return; }
+    try { node.setAttribute('data-pong-armed', '1'); }
+    catch (err) { /* the URL is placed; a later pass can set the flag */ }
   }
 
   function armNodes(tier) {
@@ -148,20 +200,18 @@ function install(root) {
     try { nodes = doc.querySelectorAll('[data-pong-src], [data-pong-srcset]'); }
     catch (err) { return; }
     var i;
-    for (i = 0; i < nodes.length; i++) {
-      var node = nodes[i];
-      if (!node || !node.getAttribute || node.getAttribute('data-pong-armed')) continue;
-      var min = node.getAttribute('data-pong-min') || 'full';
-      var need = min === 'minimal' ? 1 : min === 'lean' ? 2 : 3;
-      if (have < need) continue;
-      var url = node.getAttribute('data-pong-src');
-      var srcset = node.getAttribute('data-pong-srcset');
-      if (!url && !srcset) continue;
-      try { node.setAttribute('data-pong-armed', '1'); }
-      catch (err) { continue; }
-      try { place(node, url, srcset); }
-      catch (err) { /* the node cannot take a URL */ }
-    }
+    for (i = 0; i < nodes.length; i++) consider(nodes[i], have);
+  }
+
+  function armTree(node, have) {
+    if (!node || (!node.getAttribute && !node.querySelectorAll)) return;
+    if (node.getAttribute) consider(node, have);
+    if (!node.querySelectorAll) return;
+    var inner;
+    try { inner = node.querySelectorAll('[data-pong-src], [data-pong-srcset]'); }
+    catch (err) { return; }
+    var i;
+    for (i = 0; i < inner.length; i++) consider(inner[i], have);
   }
 
   function place(node, url, srcset) {
@@ -186,37 +236,68 @@ function install(root) {
   }
 
   function clearRecheck() {
+    recheckAttempt = 0;
     if (!recheckTimer) return;
     try { root.clearTimeout(recheckTimer); }
     catch (err) { /* no clearTimeout */ }
     recheckTimer = 0;
   }
 
-  function armRecheck() {
-    if (!cfg.recheck || typeof root.setTimeout !== 'function') return;
-    if (!state.tier || state.tier === 'full' || state.tier === 'offline') {
-      recheckMark = '';
-      clearRecheck();
-      return;
-    }
-    if (!recheckUrl || recheckMark === state.tier || recheckTimer) return;
+  function scheduleRecheck(offlineRecovery) {
+    if (!cfg.recheck || typeof root.setTimeout !== 'function' || !recheckUrl || recheckTimer) return;
+    if (recheckAttempt >= 4) return;
     var wait = cfg.recheckAfter;
+    var n;
+    for (n = 0; n < recheckAttempt; n++) {
+      wait = wait * 2;
+      if (wait > 60000) wait = 60000;
+    }
     try {
       recheckTimer = root.setTimeout(function () {
         recheckTimer = 0;
-        if (!cfg.recheck || !recheckUrl || !state.tier || state.tier === 'full' || state.tier === 'offline') return;
-        recheckMark = state.tier;
+        if (!cfg.recheck || !recheckUrl || !state.tier || state.tier === 'full') return;
+        if (state.tier === 'offline') {
+          if (!line()) return;
+        } else if (recheckMark === state.tier) return;
+        if (!offlineRecovery) recheckMark = state.tier;
+        recheckAttempt += 1;
         var url = recheckUrl;
         try {
           var pending = root.fetch(url, { cache: 'reload', credentials: 'same-origin' });
           if (pending && typeof pending.then === 'function') {
             pending.then(function (res) {
               if (res && typeof res.arrayBuffer === 'function') return res.arrayBuffer();
-            }, function () {});
+            }, function () {
+              if (state.tier === 'offline' && line()) scheduleRecheck(true);
+            });
           }
-        } catch (err) { /* a sealed fetch still leaves the tier where it was */ }
+        } catch (err) {
+          if (state.tier === 'offline' && line()) scheduleRecheck(true);
+        }
       }, wait);
     } catch (err) { recheckTimer = 0; }
+  }
+
+  function armRecheck() {
+    if (!cfg.recheck || typeof root.setTimeout !== 'function') {
+      clearRecheck();
+      return;
+    }
+    if (!state.tier || state.tier === 'full') {
+      recheckMark = '';
+      clearRecheck();
+      return;
+    }
+    if (state.tier === 'offline') {
+      if (!line() || !recheckUrl) {
+        clearRecheck();
+        return;
+      }
+      scheduleRecheck(true);
+      return;
+    }
+    if (!recheckUrl || recheckMark === state.tier) return;
+    scheduleRecheck(false);
   }
 
   function clearQuiet() {
@@ -262,17 +343,21 @@ function install(root) {
   try {
     root.addEventListener('offline', function () {
       noteFailure(state, now(), false);
+      clearRecheck();
       runStep('offline');
     });
     root.addEventListener('online', function () {
       noteOnline(state, now());
       runStep('online');
+      armRecheck();
     });
   } catch (err) { /* no window events */ }
 
   if (root.PerformanceObserver) {
     try {
+      holdTrim = true;
       var obs = new root.PerformanceObserver(function (list) {
+        holdTrim = false;
         try { take(list.getEntries()); }
         catch (err) { /* a bad entry must not kill the observer */ }
       });
@@ -345,7 +430,18 @@ function install(root) {
 
   if (root.MutationObserver && doc.documentElement) {
     try {
-      var mo = new root.MutationObserver(function () { armNodes(state.tier); });
+      var mo = new root.MutationObserver(function (records) {
+        var have = rankOf(state.tier);
+        if (!have) return;
+        var list = records || [];
+        var i;
+        var j;
+        for (i = 0; i < list.length; i++) {
+          var added = list[i] && list[i].addedNodes;
+          if (!added) continue;
+          for (j = 0; j < added.length; j++) armTree(added[j], have);
+        }
+      });
       mo.observe(doc.documentElement, { childList: true, subtree: true });
     } catch (err) { /* the document cannot be observed */ }
   }
@@ -443,18 +539,26 @@ function wrapXHR(root, fail) {
     var startedOnline = true;
     try { startedOnline = root.navigator.onLine !== false; }
     catch (err) { startedOnline = true; }
-    if (xhr.__pongTrack && typeof xhr.addEventListener === 'function') {
+    if (!xhr.__pongQueue) xhr.__pongQueue = [];
+    xhr.__pongQueue.push({ abort: false, online: startedOnline, used: false });
+    if (xhr.__pongTrack && typeof xhr.addEventListener === 'function' && !xhr.__pongBound) {
+      xhr.__pongBound = true;
       xhr.addEventListener('loadend', function () {
-        if (xhr.__pongAbort) return;
+        var queue = xhr.__pongQueue || [];
+        var ticket = queue.shift();
+        if (!ticket || ticket.used) return;
+        ticket.used = true;
+        if (ticket.abort) return;
         var status = xhr.status;
-        if (status === 0 || status >= 400) fail(startedOnline);
+        if (status === 0 || status >= 400) fail(ticket.online);
       });
     }
     return send.apply(this, arguments);
   };
   if (typeof abort === 'function') {
     XHR.prototype.abort = function () {
-      this.__pongAbort = true;
+      var queue = this.__pongQueue;
+      if (queue && queue.length) queue[queue.length - 1].abort = true;
       return abort.apply(this, arguments);
     };
   }

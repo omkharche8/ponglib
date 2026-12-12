@@ -159,19 +159,29 @@ function assetUrl(asset) {
 }
 
 function comparePage(mode) {
-  var tags = ASSETS.map(function (asset) {
-    if (mode === 'with') {
-      return '<link rel="preload" as="fetch" data-pong-src="' + assetUrl(asset) + '" data-pong-min="' + asset.min + '">';
-    }
-    return '<link rel="preload" as="fetch" href="' + assetUrl(asset) + '">';
-  }).join('');
+  var product = '/blob?name=product&bytes=24576';
   var head = mode === 'with' ? '<script src="/pong.js"></script>' : '';
-  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Compare</title><link rel="icon" href="data:,">' + head + '</head><body><button id="buy" type="button">Buy</button>' + tags + '<script>' +
-    'fetch("/blob?name=product&bytes=24576").then(function(res){return res.arrayBuffer();}).then(function(){' +
-    'window.__essentialMs=Math.round(performance.now());' +
+  var gates = '';
+  var follow = '';
+  if (mode === 'with') {
+    gates = ASSETS.map(function (asset) {
+      return '<link rel="prefetch" data-pong-src="' + assetUrl(asset) + '" data-pong-min="' + asset.min + '">';
+    }).join('');
+  } else {
+    follow = ASSETS.map(function (asset) {
+      return 'fetch("' + assetUrl(asset) + '").then(function(res){return res.arrayBuffer();}).catch(function(){});';
+    }).join('');
+  }
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Compare</title><link rel="icon" href="data:,">' + head + '</head><body><button id="buy" type="button">Buy</button>' + gates + '<script>' +
+    'fetch("' + product + '").then(function(res){return res.arrayBuffer();}).then(function(){' +
+    'window.__productMs=Math.round(performance.now());' +
     'document.getElementById("buy").textContent="Added";' +
+    'window.__buyMs=Math.round(performance.now());' +
+    'window.__essentialMs=window.__productMs;' +
     '});' +
-    'setTimeout(function(){window.__done=true;window.__tier=window.Pong?Pong.tier:null;},15000);' +
+    follow +
+    'setTimeout(function(){window.__done=true;window.__tier=window.Pong?Pong.tier:null;' +
+    'window.__tierMs=(window.Pong&&Pong.history&&Pong.history[0])?Pong.history[0].t:null;},15000);' +
     '</script></body></html>';
 }
 

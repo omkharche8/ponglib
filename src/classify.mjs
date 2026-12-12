@@ -17,7 +17,10 @@ export var DEFAULTS = {
   lossCap: 0.1,
   offlineErrors: 2,
   seedFromConnectionApi: false,
-  /** Files under minBytes count only when the transfer lasted at least this long. */
+  /**
+   * Retained so older configs still parse. A response under minBytes is
+   * ignored no matter how long it took. minTransfer does not admit it.
+   */
   minTransfer: 150,
   /** When true, one quiet poor tier may refetch the last modest URL the page already loaded. */
   recheck: false,
@@ -69,10 +72,13 @@ export function seedTier(effectiveType) {
 }
 
 /**
- * A usable sample is a finished transfer.
+ * A usable sample is a finished transfer of at least minBytes.
  * Cached and opaque entries report transferSize 0 and are skipped.
- * A file under minBytes counts only when the transfer lasted minTransfer,
- * so a 2 KB file cannot look like tens of megabits and pin the page on full.
+ * Size is encodedBodySize (compressed body) when the browser reports it,
+ * otherwise transferSize. decodedBodySize is not a sample.
+ * ttfb is responseStart minus startTime, the time to first byte.
+ * A file under minBytes is ignored even when the transfer was slow,
+ * so a long 2 KB file cannot pin the page on a tier.
  */
 export function judge(entry, cfg) {
   if (!entry) return { ok: false, skip: 'unfinished' };
@@ -87,7 +93,7 @@ export function judge(entry, cfg) {
   var end = entry.responseEnd;
   if (!start || !(end > start)) return { ok: false, skip: 'unfinished' };
   var dur = end - start;
-  if (size < cfg.minBytes && dur < cfg.minTransfer) return { ok: false, skip: 'tiny' };
+  if (size < cfg.minBytes) return { ok: false, skip: 'tiny' };
   var seconds = dur / 1000;
   var bps = size * 8 / seconds;
   if (!isFinite(bps) || bps <= 0) return { ok: false, skip: 'unfinished' };
@@ -157,7 +163,7 @@ export function explainState(state, cfg) {
   if (ignored.opaque) notes.push(ignored.opaque + ' cross-origin');
   if (ignored.unfinished) notes.push(ignored.unfinished + ' unfinished');
   if (notes.length) text += ' Ignored ' + notes.join(', ') + '.';
-  else if (!state.tier) text += ' Waiting for a response of at least ' + cfg.minBytes + ' bytes, or a smaller one that took ' + cfg.minTransfer + ' ms.';
+  else if (!state.tier) text += ' Waiting for a response of at least ' + cfg.minBytes + ' encoded bytes.';
   return {
     tier: state.tier,
     bps: Math.round(state.bps),
@@ -185,6 +191,7 @@ export function createState() {
     errors: [],
     lastOk: 0,
     total: 0,
+    offlineAt: 0,
     history: [],
     ignored: { cache: 0, tiny: 0, opaque: 0, unfinished: 0 }
   };
@@ -228,7 +235,7 @@ export function isOffline(state, now, onLine, cfg) {
   var list = state.errors;
   var i;
   for (i = list.length - 1; i >= 0 && i >= list.length - 6; i--) {
-    if (now - list[i].t < 5000) bad += 1;
+    if (list[i].online && now - list[i].t < 5000) bad += 1;
   }
   return bad >= cfg.offlineErrors && (now - state.lastOk) >= 1500;
 }
@@ -279,6 +286,7 @@ function commit(state, tier, now, reason) {
   };
   state.history.push(rec);
   if (state.history.length > 500) state.history.shift();
+  if (tier === 'offline') state.offlineAt = state.total;
   return rec;
 }
 
@@ -295,6 +303,12 @@ export function step(state, now, onLine, cfg, trigger) {
   var want = wantTier(state, now, onLine, cfg);
   var fast = fastDownTier(state, cfg);
   if (want === 'offline') return commit(state, 'offline', now, 'offline');
+  if (state.tier === 'offline') {
+    if (onLine !== false && state.total > state.offlineAt && want) return commit(state, want, now, 'timing');
+    state.cand = null;
+    state.candN = 0;
+    return null;
+  }
   if (fast && (want == null || rankOf(fast) < rankOf(want))) want = fast;
   if (!want || want === state.tier) {
     state.cand = null;

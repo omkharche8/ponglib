@@ -1,6 +1,8 @@
 /**
  * Acceptance harness. Firefox runs first: it has no navigator.connection,
  * and that timing-only path is the one the library is for.
+ * This file does not inject effectiveType or downlink. A present connection
+ * API is whatever the browser reports, and it does not set the tier.
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -63,23 +65,6 @@ async function runCase(browserType, engine, spec) {
         const gone = { get() { return undefined; }, configurable: true };
         try { Object.defineProperty(Navigator.prototype, 'connection', gone); } catch (err) {}
         try { Object.defineProperty(navigator, 'connection', gone); } catch (err) {}
-      });
-    }
-    if (engine.lie) {
-      await context.addInitScript(() => {
-        Object.defineProperty(navigator, 'connection', {
-          configurable: true,
-          get() {
-            return {
-              effectiveType: '4g',
-              downlink: 10,
-              rtt: 50,
-              saveData: false,
-              addEventListener() {},
-              removeEventListener() {}
-            };
-          }
-        });
       });
     }
     const page = await context.newPage();

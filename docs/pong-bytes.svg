@@ -1,56 +1,29 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="420" viewBox="0 0 880 420" role="img" aria-label="ponglib benchmark chart">
-<rect width="880" height="420" fill="#FFFFFF"/>
-<text x="24" y="40" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#141414">Bytes transferred</text>
-<text x="856" y="40" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#6F6B64">Lower is better</text>
-<rect x="24" y="64" width="12" height="12" rx="1" fill="#2F6F8F"/>
-<text x="43" y="74.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" fill="#141414">Without Pong</text>
-<rect x="169" y="64" width="12" height="12" rx="1" fill="#C4622D"/>
-<text x="188" y="74.5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" fill="#141414">With Pong</text>
-<line x1="84" y1="296.0" x2="848" y2="296.0" stroke="#E6E3DC" stroke-width="1"/>
-<text x="72" y="300.5" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#6F6B64">0</text>
-<line x1="84" y1="259.8" x2="848" y2="259.8" stroke="#E6E3DC" stroke-width="1"/>
-<text x="72" y="264.3" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#6F6B64">100</text>
-<line x1="84" y1="223.7" x2="848" y2="223.7" stroke="#E6E3DC" stroke-width="1"/>
-<text x="72" y="228.2" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#6F6B64">200</text>
-<line x1="84" y1="187.5" x2="848" y2="187.5" stroke="#E6E3DC" stroke-width="1"/>
-<text x="72" y="192.0" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#6F6B64">300</text>
-<line x1="84" y1="151.4" x2="848" y2="151.4" stroke="#E6E3DC" stroke-width="1"/>
-<text x="72" y="155.9" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#6F6B64">400</text>
-<line x1="84" y1="115.2" x2="848" y2="115.2" stroke="#E6E3DC" stroke-width="1"/>
-<text x="72" y="119.7" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#6F6B64">500</text>
-<line x1="84" y1="296" x2="848" y2="296" stroke="#B9B5AC" stroke-width="1"/>
-<text x="26" y="202.0" transform="rotate(-90 26 202.0)" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#6F6B64">Kilobytes</text>
-<text x="211.3" y="318" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" fill="#141414">5 Mbps</text>
-<text x="211.3" y="336" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#6F6B64">40 ms</text>
-<text x="466.0" y="318" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" fill="#141414">750 kbps</text>
-<text x="466.0" y="336" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#6F6B64">100 ms</text>
-<text x="720.7" y="318" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" fill="#141414">400 kbps</text>
-<text x="720.7" y="336" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#6F6B64">400 ms</text>
-<g><title>Without Pong, 5 Mbps: 466,944 bytes (456 KB)</title>
-<rect x="149.3" y="131.1" width="58.0" height="164.9" fill="#2F6F8F"/>
-<text x="178.3" y="122.1" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#141414">456</text>
-</g>
-<g><title>With Pong, 5 Mbps: 466,944 bytes (456 KB)</title>
-<rect x="215.3" y="131.1" width="58.0" height="164.9" fill="#C4622D"/>
-<text x="244.3" y="122.1" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#141414">456</text>
-</g>
-<g><title>Without Pong, 750 kbps: 466,944 bytes (456 KB)</title>
-<rect x="404.0" y="131.1" width="58.0" height="164.9" fill="#2F6F8F"/>
-<text x="433.0" y="122.1" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#141414">456</text>
-</g>
-<g><title>With Pong, 750 kbps: 155,648 bytes (152 KB)</title>
-<rect x="470.0" y="241.0" width="58.0" height="55.0" fill="#C4622D"/>
-<text x="499.0" y="232.0" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#141414">152</text>
-</g>
-<g><title>Without Pong, 400 kbps: 466,944 bytes (456 KB)</title>
-<rect x="658.7" y="131.1" width="58.0" height="164.9" fill="#2F6F8F"/>
-<text x="687.7" y="122.1" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#141414">456</text>
-</g>
-<g><title>With Pong, 400 kbps: 24,576 bytes (24 KB)</title>
-<rect x="724.7" y="287.3" width="58.0" height="8.7" fill="#C4622D"/>
-<text x="753.7" y="278.3" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#141414">24</text>
-</g>
-<text x="24" y="374" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" fill="#141414">With Pong is better on 750 kbps and 400 kbps. On 5 Mbps both pages move the same 456 KB.</text>
-<text x="24" y="403" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#6F6B64">pong.js (12,019 bytes) is not in these bars.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="404" viewBox="0 0 800 404" role="img" aria-label="Bytes downloaded: 5 Mbps 456 KB both, 750 kbps 456 KB vs 152 KB, 400 kbps 456 KB vs 24 KB">
+  <title>Bytes downloaded: 5 Mbps 456 KB both, 750 kbps 456 KB vs 152 KB, 400 kbps 456 KB vs 24 KB</title>
+  <rect width="800" height="404" fill="#ffffff"/>
+  <text x="48" y="54" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#15181a" text-anchor="start">How much of the shop downloads.</text>
+  <text x="48" y="84" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#6d7378" text-anchor="start">Less is better. The fast connection downloads the same amount.</text>
+  <rect x="588" y="40" width="11" height="11" fill="#24282b"/>
+  <text x="607" y="50" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#33383c" text-anchor="start">Without Pong</text>
+  <rect x="588" y="62" width="11" height="11" fill="#c9a227"/>
+  <text x="607" y="72" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#33383c" text-anchor="start">With Pong</text>
+  <line x1="48" y1="250" x2="752" y2="250" stroke="#e3e3e1" stroke-width="1"/>
+  <rect x="132" y="120.0" width="60" height="130.0" fill="#24282b"/>
+  <text x="162" y="106.0" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">456 KB</text>
+  <rect x="208" y="120.0" width="60" height="130.0" fill="#c9a227"/>
+  <text x="238" y="106.0" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">456 KB</text>
+  <text x="200" y="276" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#33383c" text-anchor="middle">5 Mbps</text>
+  <rect x="332" y="120.0" width="60" height="130.0" fill="#24282b"/>
+  <text x="362" y="106.0" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">456 KB</text>
+  <rect x="408" y="206.66666666666669" width="60" height="43.33333333333333" fill="#c9a227"/>
+  <text x="438" y="192.66666666666669" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">152 KB</text>
+  <text x="400" y="276" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#33383c" text-anchor="middle">750 kbps</text>
+  <rect x="532" y="120.0" width="60" height="130.0" fill="#24282b"/>
+  <text x="562" y="106.0" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">456 KB</text>
+  <rect x="608" y="243.1578947368421" width="60" height="6.842105263157895" fill="#c9a227"/>
+  <text x="638" y="229.1578947368421" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#15181a" text-anchor="middle">24 KB</text>
+  <text x="600" y="276" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#33383c" text-anchor="middle">400 kbps</text>
+  <text x="48" y="330" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#33383c" text-anchor="start">Less is better</text>
+  <text x="48" y="358" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6d7378" text-anchor="start">Median of 3 cold Chromium trials (160.0.8195.19), 12 December 2026. The product request starts before any optional file.</text>
+  <text x="48" y="375" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#6d7378" text-anchor="start">pong.js is 13,445 bytes and is not included in the byte totals. Buy updates in the same moment the product body arrives.</text>
 </svg>

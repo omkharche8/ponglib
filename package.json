@@ -3,6 +3,14 @@
   "version": "1.0.2",
   "description": "Passive path-quality tiers for the web. One script tag. No probe download. Built so Firefox and Safari can adapt a page from the traffic it already sends.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/omkharche8/pong.git"
+  },
+  "homepage": "https://github.com/omkharche8/pong#readme",
+  "bugs": {
+    "url": "https://github.com/omkharche8/pong/issues"
+  },
   "sideEffects": true,
   "main": "./pong.js",
   "module": "./pong.mjs",
@@ -30,16 +38,18 @@
     "src",
     "ADAPT.md",
     "README.md",
-    "docs/pong-reported-speed.svg",
-    "docs/pong-three-rows.svg",
-    "pongvsnopong.gif",
+    "docs/pong-buy-works.svg",
+    "docs/pong-product-ready.svg",
+    "docs/pong-bytes.svg",
     "LICENSE"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "pretest": "node scripts/build.mjs",
-    "test": "node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs test/react-store.test.mjs && node test/run.mjs",
-    "test:unit": "node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs test/react-store.test.mjs",
+    "test": "node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs test/react-store.test.mjs test/types-consumer.test.mjs",
+    "test:unit": "node scripts/build.mjs && node --test test/classify.test.mjs test/runtime.test.mjs test/size.test.mjs test/react-store.test.mjs test/types-consumer.test.mjs",
+    "test:browser": "node scripts/build.mjs && node test/run.mjs",
+    "test:compare": "node scripts/build.mjs && node test/compare.mjs",
     "analyze": "node test/analyze.mjs"
   },
   "keywords": [
@@ -60,6 +70,7 @@
   },
   "devDependencies": {
     "playwright": "^1.49.1",
-    "terser": "^5.36.0"
+    "terser": "^5.36.0",
+    "typescript": "^5.9.3"
   }
 }
