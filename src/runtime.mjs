@@ -22,7 +22,7 @@ import {
 
 function inertApi() {
   return {
-    version: '1.0.1',
+    version: '1.0.2',
     tier: null,
     bps: 0,
     rtt: 0,
@@ -297,7 +297,7 @@ function install(root) {
   catch (err) { /* already classified or the document cannot listen */ }
 
   var api = {
-    version: '1.0.1',
+    version: '1.0.2',
     get tier() { return state.tier; },
     get bps() { return state.bps; },
     get rtt() { return state.rtt; },
