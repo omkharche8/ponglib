@@ -94,20 +94,29 @@ function createPipe() {
   };
 }
 
-async function writeBody(res, shape, pipe) {
+async function writeBody(res, shape, pipe, size) {
   // One delay between the first byte and the rest, so responseEnd - responseStart
   // is the transfer time. Chunked spins get coalesced by the socket and look instant.
   // Concurrent bodies share one pipe, so four overlapping files each look slower
   // than the path, and the client has to add them back together.
+  var bytes = size || BODY;
   try { if (res.socket) res.socket.setNoDelay(true); }
   catch (err) { /* already closed */ }
   await sleep(shape.latency);
   try {
     res.write(Buffer.alloc(1, 7));
-    await pipe.enqueue(res, shape, Buffer.alloc(BODY - 1, 7));
+    await pipe.enqueue(res, shape, Buffer.alloc(bytes - 1, 7));
   } catch (err) {
     /* client went away */
   }
+}
+
+function blobSize(url) {
+  var asked = Number(url.searchParams.get('bytes'));
+  if (!asked || asked !== asked) return BODY;
+  asked = Math.round(asked);
+  if (asked < 1024 || asked > 524288) return BODY;
+  return asked;
 }
 
 function send(res, status, type, body, extra) {
@@ -136,6 +145,34 @@ function readBody(req) {
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
   });
+}
+
+var ASSETS = [
+  { name: 'hero', bytes: 81920, min: 'lean' },
+  { name: 'reviews', bytes: 49152, min: 'lean' },
+  { name: 'recommendations', bytes: 49152, min: 'full' },
+  { name: 'film', bytes: 262144, min: 'full' }
+];
+
+function assetUrl(asset) {
+  return '/blob?name=' + asset.name + '&bytes=' + asset.bytes;
+}
+
+function comparePage(mode) {
+  var tags = ASSETS.map(function (asset) {
+    if (mode === 'with') {
+      return '<link rel="preload" as="fetch" data-pong-src="' + assetUrl(asset) + '" data-pong-min="' + asset.min + '">';
+    }
+    return '<link rel="preload" as="fetch" href="' + assetUrl(asset) + '">';
+  }).join('');
+  var head = mode === 'with' ? '<script src="/pong.js"></script>' : '';
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Compare</title><link rel="icon" href="data:,">' + head + '</head><body><button id="buy" type="button">Buy</button>' + tags + '<script>' +
+    'fetch("/blob?name=product&bytes=24576").then(function(res){return res.arrayBuffer();}).then(function(){' +
+    'window.__essentialMs=Math.round(performance.now());' +
+    'document.getElementById("buy").textContent="Added";' +
+    '});' +
+    'setTimeout(function(){window.__done=true;window.__tier=window.Pong?Pong.tier:null;},15000);' +
+    '</script></body></html>';
 }
 
 export function start(options) {
@@ -174,13 +211,19 @@ export function start(options) {
           send(res, 503, 'text/plain', 'nope');
           return;
         }
+        var size = blobSize(url);
         res.writeHead(200, {
           'Content-Type': 'application/octet-stream',
-          'Content-Length': String(BODY),
+          'Content-Length': String(size),
           'Cache-Control': 'no-store',
           'Timing-Allow-Origin': '*'
         });
-        await writeBody(res, shape, pipe);
+        await writeBody(res, shape, pipe, size);
+        return;
+      }
+      if (url.pathname === '/compare') {
+        var mode = url.searchParams.get('mode') === 'with' ? 'with' : 'without';
+        send(res, 200, 'text/html; charset=utf-8', comparePage(mode));
         return;
       }
       if (url.pathname === '/favicon.ico') {

@@ -1,0 +1,224 @@
+[
+  {
+    "engine": "chromium",
+    "profile": "fast",
+    "mode": "without",
+    "essentialMs": 262,
+    "tier": null,
+    "started": [
+      "hero",
+      "reviews",
+      "recommendations",
+      "film",
+      "product"
+    ],
+    "finished": [
+      {
+        "name": "product",
+        "bytes": 24576,
+        "status": 200
+      },
+      {
+        "name": "reviews",
+        "bytes": 49152,
+        "status": 200
+      },
+      {
+        "name": "recommendations",
+        "bytes": 49152,
+        "status": 200
+      },
+      {
+        "name": "hero",
+        "bytes": 81920,
+        "status": 200
+      },
+      {
+        "name": "film",
+        "bytes": 262144,
+        "status": 200
+      }
+    ],
+    "bytes": 466944,
+    "heavyBytes": 442368
+  },
+  {
+    "engine": "chromium",
+    "profile": "fast",
+    "mode": "with",
+    "essentialMs": 97,
+    "tier": "full",
+    "started": [
+      "product",
+      "hero",
+      "reviews",
+      "recommendations",
+      "film"
+    ],
+    "finished": [
+      {
+        "name": "product",
+        "bytes": 24576,
+        "status": 200
+      },
+      {
+        "name": "reviews",
+        "bytes": 49152,
+        "status": 200
+      },
+      {
+        "name": "recommendations",
+        "bytes": 49152,
+        "status": 200
+      },
+      {
+        "name": "hero",
+        "bytes": 81920,
+        "status": 200
+      },
+      {
+        "name": "film",
+        "bytes": 262144,
+        "status": 200
+      }
+    ],
+    "bytes": 466944,
+    "heavyBytes": 442368
+  },
+  {
+    "engine": "chromium",
+    "profile": "3g",
+    "mode": "without",
+    "essentialMs": 1420,
+    "tier": null,
+    "started": [
+      "hero",
+      "reviews",
+      "recommendations",
+      "film",
+      "product"
+    ],
+    "finished": [
+      {
+        "name": "product",
+        "bytes": 24576,
+        "status": 200
+      },
+      {
+        "name": "reviews",
+        "bytes": 49152,
+        "status": 200
+      },
+      {
+        "name": "recommendations",
+        "bytes": 49152,
+        "status": 200
+      },
+      {
+        "name": "hero",
+        "bytes": 81920,
+        "status": 200
+      },
+      {
+        "name": "film",
+        "bytes": 262144,
+        "status": 200
+      }
+    ],
+    "bytes": 466944,
+    "heavyBytes": 442368
+  },
+  {
+    "engine": "chromium",
+    "profile": "3g",
+    "mode": "with",
+    "essentialMs": 375,
+    "tier": "lean",
+    "started": [
+      "product",
+      "hero",
+      "reviews"
+    ],
+    "finished": [
+      {
+        "name": "product",
+        "bytes": 24576,
+        "status": 200
+      },
+      {
+        "name": "reviews",
+        "bytes": 49152,
+        "status": 200
+      },
+      {
+        "name": "hero",
+        "bytes": 81920,
+        "status": 200
+      }
+    ],
+    "bytes": 155648,
+    "heavyBytes": 131072
+  },
+  {
+    "engine": "chromium",
+    "profile": "slow3g",
+    "mode": "without",
+    "essentialMs": 2867,
+    "tier": null,
+    "started": [
+      "hero",
+      "reviews",
+      "recommendations",
+      "film",
+      "product"
+    ],
+    "finished": [
+      {
+        "name": "product",
+        "bytes": 24576,
+        "status": 200
+      },
+      {
+        "name": "reviews",
+        "bytes": 49152,
+        "status": 200
+      },
+      {
+        "name": "recommendations",
+        "bytes": 49152,
+        "status": 200
+      },
+      {
+        "name": "hero",
+        "bytes": 81920,
+        "status": 200
+      },
+      {
+        "name": "film",
+        "bytes": 262144,
+        "status": 200
+      }
+    ],
+    "bytes": 466944,
+    "heavyBytes": 442368
+  },
+  {
+    "engine": "chromium",
+    "profile": "slow3g",
+    "mode": "with",
+    "essentialMs": 904,
+    "tier": "minimal",
+    "started": [
+      "product"
+    ],
+    "finished": [
+      {
+        "name": "product",
+        "bytes": 24576,
+        "status": 200
+      }
+    ],
+    "bytes": 24576,
+    "heavyBytes": 0
+  }
+]
