@@ -30,10 +30,9 @@
     "src",
     "ADAPT.md",
     "README.md",
-    "docs/pong-buy-time.svg",
-    "docs/pong-bytes.svg",
-    "docs/pong-product-time.svg",
-    "docs/pong-tier.svg",
+    "docs/pong-reported-speed.svg",
+    "docs/pong-three-rows.svg",
+    "pongvsnopong.gif",
     "LICENSE"
   ],
   "scripts": {

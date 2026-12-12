@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="520" viewBox="0 0 920 520" role="img" aria-label="Chromium reported speed versus Pong">
+<rect width="920" height="520" fill="#FFFFFF"/>
+<rect x="24" y="18" width="11" height="11" rx="1" fill="#3F7A96"/>
+<text x="42" y="28" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#141414">Chromium</text>
+<rect x="132" y="18" width="11" height="11" rx="1" fill="#C0653A"/>
+<text x="150" y="28" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#141414">Pong</text>
+<text x="24" y="70" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#141414">Chromium said the slow path was fast</text>
+<text x="24" y="98" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" fill="#6F6B64">The connection was 0.4 Mbps. Chromium reported 10 Mbps and 4g. Pong measured 0.4 Mbps and said minimal.</text>
+<text x="24" y="177.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" fill="#141414">Speed it reported</text>
+<g><title>Speed it reported: 10 Mbps</title>
+<rect x="180" y="132" width="640.0" height="20" fill="#3F7A96"/>
+<text x="834.0" y="147.0" text-anchor="start" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#141414">10 Mbps</text>
+</g>
+<g><title>Speed it reported: 0.4 Mbps</title>
+<rect x="180" y="162" width="25.6" height="20" fill="#C0653A"/>
+<text x="227.6" y="177.0" text-anchor="start" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#141414">0.4 Mbps</text>
+</g>
+<line x1="180" y1="188" x2="820" y2="188" stroke="#CFCBC2" stroke-width="1"/>
+<text x="24" y="273.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" fill="#141414">Page downloaded</text>
+<g><title>Page downloaded: 456 KB</title>
+<rect x="180" y="228" width="640.0" height="20" fill="#3F7A96"/>
+<text x="834.0" y="243.0" text-anchor="start" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#141414">456 KB</text>
+</g>
+<g><title>Page downloaded: 24 KB</title>
+<rect x="180" y="258" width="33.7" height="20" fill="#C0653A"/>
+<text x="227.7" y="273.0" text-anchor="start" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#141414">24 KB</text>
+</g>
+<line x1="180" y1="284" x2="820" y2="284" stroke="#CFCBC2" stroke-width="1"/>
+<text x="24" y="369.0" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" fill="#141414">Wait until Buy works</text>
+<g><title>Wait until Buy works: 2.9 s</title>
+<rect x="180" y="324" width="640.0" height="20" fill="#3F7A96"/>
+<text x="834.0" y="339.0" text-anchor="start" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#141414">2.9 s</text>
+</g>
+<g><title>Wait until Buy works: 0.9 s</title>
+<rect x="180" y="354" width="198.6" height="20" fill="#C0653A"/>
+<text x="392.6" y="369.0" text-anchor="start" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#141414">0.9 s</text>
+</g>
+<line x1="180" y1="380" x2="820" y2="380" stroke="#CFCBC2" stroke-width="1"/>
+<line x1="205.6" y1="156" x2="205.6" y2="192" stroke="#141414" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="212.6" y="204" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6F6B64">real speed</text>
+<text x="24" y="440" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" fill="#141414">Pong was right about the speed, downloaded 432 KB less, and had Buy ready about 2 seconds sooner.</text>
+<text x="24" y="470" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" fill="#6F6B64">Chromium, 400 kbps path, 12 December 2026. Speed report was forced to 4g / 10 Mbps. Buy times are 2,867 ms and 904 ms.</text>
+</svg>
