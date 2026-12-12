@@ -1,0 +1,206 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { attach } from '../src/runtime.mjs';
+
+function fakeRoot(options) {
+  const opts = options || {};
+  const listeners = {};
+  let clock = opts.clock == null ? 1000 : opts.clock;
+  let observer = null;
+  const root = {
+    listeners: listeners,
+    document: {
+      documentElement: {
+        attrs: {},
+        setAttribute(key, value) { this.attrs[key] = value; },
+        getAttribute(key) { return this.attrs[key] || null; }
+      },
+      readyState: 'complete',
+      currentScript: opts.script || null,
+      addEventListener(type, fn) {
+        (listeners[type] || (listeners[type] = [])).push(fn);
+      }
+    },
+    performance: {
+      now() { return clock; },
+      getEntriesByType() { return []; }
+    },
+    navigator: {
+      onLine: opts.onLine !== false
+    },
+    PONG_CONFIG: opts.config || null,
+    addEventListener(type, fn) {
+      (listeners[type] || (listeners[type] = [])).push(fn);
+    },
+    dispatchEvent(ev) {
+      (listeners[ev.type] || []).forEach((fn) => fn(ev));
+      return true;
+    },
+    CustomEvent: function CustomEvent(type, init) {
+      this.type = type;
+      this.detail = init && init.detail;
+    },
+    setClock(value) { clock = value; },
+    emit(type) {
+      (listeners[type] || []).forEach((fn) => fn({ type: type, target: root }));
+    }
+  };
+  if (opts.connection) root.navigator.connection = opts.connection;
+  root.PerformanceObserver = function PerformanceObserver(fn) {
+    observer = fn;
+    this.observe = function () {};
+  };
+  root.feed = function (entries) {
+    if (observer) observer({ getEntries: function () { return entries; } });
+  };
+  root.fetch = function () { return Promise.resolve({ ok: true }); };
+  function XHR() {}
+  XHR.prototype.open = function () {};
+  XHR.prototype.send = function () {};
+  XHR.prototype.abort = function () {};
+  XHR.prototype.addEventListener = function (type, fn) {
+    (this._ev || (this._ev = {}))[type] = fn;
+  };
+  root.XMLHttpRequest = XHR;
+  return root;
+}
+
+let seq = 0;
+function sample(bps, ttfb) {
+  seq += 1;
+  const bytes = 24576;
+  const seconds = (bytes * 8) / bps;
+  const start = seq * 100;
+  return {
+    name: 'https://app.test/asset-' + seq,
+    startTime: start,
+    responseStart: start + (ttfb == null ? 40 : ttfb),
+    responseEnd: start + (ttfb == null ? 40 : ttfb) + seconds * 1000,
+    transferSize: bytes,
+    encodedBodySize: bytes
+  };
+}
+
+describe('runtime', () => {
+  it('stays inert without a document and never touches storage', () => {
+    const bare = {};
+    Object.defineProperty(bare, 'localStorage', { get() { throw new Error('storage'); } });
+    const api = attach(bare);
+    assert.equal(api.tier, null);
+    assert.equal(api.bps, 0);
+    assert.equal(typeof api.on(), 'function');
+    assert.equal(attach(undefined).tier, null);
+  });
+
+  it('does not seed from a connection API that claims 4g on a slow path', () => {
+    const root = fakeRoot({
+      connection: {
+        effectiveType: '4g',
+        downlink: 10,
+        rtt: 50,
+        addEventListener() {}
+      }
+    });
+    const pong = attach(root);
+    assert.equal(pong.support.connectionApi, true);
+    assert.equal(pong.config.seedFromConnectionApi, false);
+    root.feed([sample(400000, 400), sample(400000, 400), sample(400000, 400)]);
+    assert.equal(pong.tier, 'minimal');
+    assert.ok(pong.history.every((row) => row.reason !== 'connection-api'));
+    assert.equal(root.document.documentElement.getAttribute('data-pong'), 'minimal');
+  });
+
+  it('uses a connection seed only when asked, and lets later samples correct it', () => {
+    const root = fakeRoot({
+      config: { seedFromConnectionApi: true },
+      connection: { effectiveType: '4g', downlink: 10, rtt: 20, addEventListener() {} }
+    });
+    const pong = attach(root);
+    assert.equal(pong.tier, 'full');
+    assert.equal(pong.history[0].reason, 'connection-api');
+    root.feed([sample(400000, 400)]);
+    assert.equal(pong.tier, 'full');
+    root.feed([sample(400000, 400)]);
+    assert.equal(pong.tier, 'minimal');
+  });
+
+  it('skips cached entries, tiny entries, and its own script', () => {
+    const root = fakeRoot({
+      script: { src: 'https://app.test/pong.js', getAttribute() { return null; } }
+    });
+    const pong = attach(root);
+    root.feed([
+      {
+        name: 'https://app.test/pong.js',
+        startTime: 1,
+        responseStart: 2,
+        responseEnd: 5,
+        transferSize: 20000,
+        encodedBodySize: 20000
+      },
+      {
+        name: 'https://app.test/cached.jpg',
+        startTime: 2,
+        responseStart: 3,
+        responseEnd: 4,
+        transferSize: 0,
+        encodedBodySize: 180000
+      },
+      sample(5000000, 30)
+    ]);
+    assert.equal(pong.sampleCount, 1);
+    assert.equal(pong.tier, 'full');
+  });
+
+  it('counts a failed fetch without swallowing the rejection', async () => {
+    const root = fakeRoot();
+    root.fetch = function () { return Promise.reject(new Error('down')); };
+    const pong = attach(root);
+    root.feed([sample(5000000, 30), sample(5000000, 30)]);
+    assert.equal(pong.tier, 'full');
+    await assert.rejects(() => root.fetch('/api'), /down/);
+    await assert.rejects(() => root.fetch('/api'), /down/);
+    root.setClock(4000);
+    root.feed([sample(5000000, 30)]);
+    assert.equal(pong.tier, 'lean');
+  });
+
+  it('sets offline from the browser event and can return to full', () => {
+    const root = fakeRoot();
+    const seen = [];
+    const pong = attach(root);
+    const off = pong.on((row) => seen.push(row));
+    root.feed([sample(5000000, 30)]);
+    assert.equal(pong.tier, 'full');
+    root.navigator.onLine = false;
+    root.emit('offline');
+    assert.equal(pong.tier, 'offline');
+    assert.equal(root.document.documentElement.getAttribute('data-pong'), 'offline');
+    root.navigator.onLine = true;
+    root.setClock(5000);
+    root.emit('online');
+    root.feed([sample(5000000, 30), sample(5000000, 30)]);
+    root.setClock(6000);
+    root.feed([sample(5000000, 30)]);
+    assert.equal(pong.tier, 'full');
+    assert.equal(seen[0].tier, 'full');
+    off();
+    assert.equal(pong.support.resourceTiming, true);
+    assert.equal(pong.support.onLine, true);
+  });
+
+  it('reads a data-config override from the script tag', () => {
+    const root = fakeRoot({
+      script: {
+        src: '',
+        getAttribute(name) {
+          return name === 'data-config' ? '{"fullBps":100000,"leanBps":50000}' : null;
+        }
+      }
+    });
+    const pong = attach(root);
+    root.feed([sample(80000, 40)]);
+    assert.equal(pong.tier, 'lean');
+    assert.equal(pong.config.fullBps, 100000);
+  });
+});

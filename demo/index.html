@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pong — adapt the page to the path</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --line: #ddd4c4;
+      --paper: #f4f0e6;
+      --card: #fffaf2;
+      --full: #0e6b52;
+      --lean: #8a5a12;
+      --minimal: #8d2f2a;
+      --offline: #3f3b36;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font: 18px/1.5 Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+    }
+    main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+    header p { max-width: 62ch; color: var(--muted); }
+    h1 { font-size: 2.4rem; line-height: 1; margin: 0 0 8px; letter-spacing: -0.03em; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr); gap: 28px; align-items: start; }
+    @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+    .tier {
+      font-size: clamp(3.2rem, 8vw, 5.5rem);
+      line-height: 0.9;
+      margin: 0;
+      letter-spacing: -0.04em;
+    }
+    .tier[data-value="full"] { color: var(--full); }
+    .tier[data-value="lean"] { color: var(--lean); }
+    .tier[data-value="minimal"] { color: var(--minimal); }
+    .tier[data-value="offline"] { color: var(--offline); }
+    .meta { color: var(--muted); min-height: 3em; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+    button {
+      font: 15px/1 system-ui, sans-serif;
+      border: 1px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+    button:disabled { opacity: 0.45; cursor: wait; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--full); outline-offset: 2px; }
+    .app, .plan { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+    label { display: block; font: 13px/1 system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    input {
+      width: 100%;
+      margin: 8px 0 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: white;
+      font: 18px/1.3 Palatino, Georgia, serif;
+      color: var(--ink);
+    }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { padding: 7px 0; border-top: 1px solid var(--line); }
+    .plan h2 { font-size: 1.15rem; margin: 0 0 8px; }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font: 16px/1.4 system-ui, sans-serif; }
+    .state { color: var(--muted); }
+    .heavy, .medium, .offline-note { display: none; }
+    [data-pong="full"] .heavy,
+    [data-pong="full"] .medium,
+    [data-pong="lean"] .medium { display: block; }
+    [data-pong="offline"] .offline-note { display: block; padding: 10px 12px; background: #ece7dc; border-radius: 10px; }
+    .log { margin-top: 16px; color: var(--muted); font: 14px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
+    footer { margin-top: 28px; color: var(--muted); max-width: 70ch; }
+  </style>
+  <script src="/pong.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Pong</h1>
+      <p>One script tag. The page keeps its essential work on every connection, and starts the heavy work only when the path to this server can carry it. Firefox and Safari need nothing beyond the timings of responses you were going to request anyway.</p>
+    </header>
+    <div class="layout">
+      <section>
+        <p id="tier" class="tier" data-value="" aria-live="polite">…</p>
+        <p id="meta" class="meta">Waiting for the first response large enough to trust.</p>
+        <div class="controls" role="group" aria-label="Shape the path">
+          <button type="button" data-profile="fast">Fast</button>
+          <button type="button" data-profile="3g">3G</button>
+          <button type="button" data-profile="slow3g">Slow 3G</button>
+          <button type="button" data-profile="flaky">Flaky</button>
+          <button type="button" data-profile="cut">Cut</button>
+        </div>
+        <div class="app">
+          <p class="offline-note" id="offline">You are offline. The list still works. A save from here would wait on this device until the path returns.</p>
+          <label for="q">Essential — always available</label>
+          <input id="q" type="search" placeholder="Filter the product list" autocomplete="off">
+          <ul id="list"></ul>
+          <div class="medium">
+            <p>Lean and full: a lighter extra, such as a second image or a deferred illustration, can load. Video stays off.</p>
+          </div>
+          <div class="heavy">
+            <p>Full only: this is where a chart library, a hero video, or a prefetch would start. It is not in the initial HTML, so a slow path never requests it.</p>
+          </div>
+        </div>
+      </section>
+      <aside class="plan">
+        <h2>What this page is loading</h2>
+        <div class="row"><span>Product search</span><span class="state" id="s-core">On</span></div>
+        <div class="row"><span>Lighter extras</span><span class="state" id="s-mid">Held</span></div>
+        <div class="row"><span>Heavy module</span><span class="state" id="s-heavy">Held</span></div>
+        <div class="row"><span>Saves</span><span class="state" id="s-save">Send now</span></div>
+        <p id="support" class="meta"></p>
+        <div id="log" class="log"></div>
+      </aside>
+    </div>
+    <footer>
+      The tier describes the path between this page and the server that just answered, not a speed-test of the whole internet. Thresholds: full is at least 1.2&nbsp;Mbps and a 700&nbsp;ms round trip, lean is at least 600&nbsp;kbps and 2.5&nbsp;s, anything slower is minimal. Offline is the browser’s offline flag, or failed requests with nothing succeeding.
+    </footer>
+  </main>
+  <script>
+    var ITEMS = ['Search', 'Checkout', 'Account', 'Orders', 'Map', 'Video tour'];
+    var list = document.getElementById('list');
+    var input = document.getElementById('q');
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-profile]'));
+    var busy = false;
+
+    function draw(query) {
+      var q = (query || '').toLowerCase();
+      list.innerHTML = '';
+      ITEMS.filter(function (item) { return item.toLowerCase().indexOf(q) !== -1; })
+        .forEach(function (item) {
+          var li = document.createElement('li');
+          li.textContent = item;
+          list.appendChild(li);
+        });
+    }
+    input.addEventListener('input', function () { draw(input.value); });
+    draw('');
+
+    function mbps(bps) {
+      if (!bps) return '0 Mbps';
+      return (bps / 1000000).toFixed(2) + ' Mbps';
+    }
+
+    function show(change) {
+      var tier = change ? change.tier : (window.Pong ? Pong.tier : null);
+      var label = tier || 'reading';
+      var tierEl = document.getElementById('tier');
+      tierEl.textContent = label;
+      tierEl.dataset.value = tier || '';
+      var bits = window.Pong ? Pong.bps : 0;
+      var rtt = window.Pong ? Pong.rtt : 0;
+      document.getElementById('meta').textContent = tier
+        ? (mbps(bits) + ' · ' + Math.round(rtt) + ' ms to first byte · ' + Pong.sampleCount + ' samples')
+        : 'Waiting for the first response large enough to trust. Until then, only the essential UI runs.';
+      document.getElementById('s-mid').textContent = (tier === 'full' || tier === 'lean') ? 'Loaded' : 'Held';
+      document.getElementById('s-heavy').textContent = tier === 'full' ? 'Loaded' : 'Skipped';
+      document.getElementById('s-save').textContent = tier === 'offline' ? 'Queued on device' : 'Send now';
+      if (change) {
+        var log = document.getElementById('log');
+        log.textContent = (change.prev || 'none') + ' → ' + change.tier + '  (' + change.reason + ')\n' + log.textContent;
+      }
+    }
+
+    function supportLine() {
+      if (!window.Pong) {
+        document.getElementById('support').textContent = 'Pong did not start in this browser. The essential list still works.';
+        return;
+      }
+      var support = Pong.support;
+      document.getElementById('support').textContent = support.connectionApi
+        ? 'This browser has navigator.connection. Pong is ignoring it. The tier comes from the timings of this page’s own responses.'
+        : 'This browser has no navigator.connection. That is the Firefox and Safari case, and it is the path Pong is built for: timings and failures only.';
+    }
+
+    if (window.Pong) {
+      Pong.on(show);
+      show(null);
+    }
+    supportLine();
+
+    async function useProfile(name, button) {
+      if (busy) return;
+      busy = true;
+      buttons.forEach(function (el) {
+        el.disabled = true;
+        el.setAttribute('aria-pressed', el === button ? 'true' : 'false');
+      });
+      await fetch('/shape', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile: name })
+      });
+      var rounds = name === 'cut' ? 3 : 4;
+      var i;
+      for (i = 0; i < rounds; i++) {
+        try { await fetch('/blob?t=' + Date.now() + '-' + i).then(function (res) { return res.arrayBuffer(); }); }
+        catch (err) { /* a cut path rejects; the tier moves from the failure */ }
+      }
+      if (name === 'cut') await new Promise(function (resolve) { setTimeout(resolve, 1700); });
+      busy = false;
+      buttons.forEach(function (el) { el.disabled = false; });
+      if (window.Pong) show(null);
+    }
+
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () { useProfile(button.getAttribute('data-profile'), button); });
+    });
+
+    useProfile('fast', buttons[0]);
+  </script>
+</body>
+</html>

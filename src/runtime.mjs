@@ -1,0 +1,343 @@
+/**
+ * Browser wiring. The classifier never asks the network for a test file.
+ * Firefox and Safari have no navigator.connection. That is the primary path:
+ * Resource Timing plus failed requests plus online/offline. The connection
+ * API is reported on support and is not allowed to set the tier unless
+ * seedFromConnectionApi is turned on deliberately.
+ */
+
+import {
+  DEFAULTS,
+  createState,
+  isOffline,
+  normalizeConfig,
+  noteFailure,
+  noteOnline,
+  pushSample,
+  readSample,
+  seedTier,
+  step
+} from './classify.mjs';
+
+function inertApi() {
+  return {
+    version: '1.0.0',
+    tier: null,
+    bps: 0,
+    rtt: 0,
+    sampleCount: 0,
+    history: [],
+    support: { resourceTiming: false, connectionApi: false, onLine: false },
+    config: normalizeConfig(),
+    on: function () { return function () {}; },
+    configure: function (partial) { return normalizeConfig(partial); }
+  };
+}
+
+export function attach(root) {
+  try {
+    if (!root || !root.document || !root.document.documentElement) return inertApi();
+    if (root.Pong && root.Pong.version) return root.Pong;
+    return install(root);
+  } catch (err) {
+    return inertApi();
+  }
+}
+
+function install(root) {
+  var doc = root.document;
+  var state = createState();
+  var cfg = readInitialConfig(root, doc);
+  var listeners = [];
+  var seen = [];
+  var hasRT = false;
+  var own = '';
+  var quietTimer = 0;
+
+  try {
+    if (doc.currentScript && doc.currentScript.src) own = String(doc.currentScript.src);
+  } catch (err) { /* currentScript can throw in detached documents */ }
+
+  function now() {
+    try {
+      if (root.performance && typeof root.performance.now === 'function') return root.performance.now();
+    } catch (err) { /* fall through */ }
+    return Date.now();
+  }
+
+  function line() {
+    try { return root.navigator.onLine !== false; }
+    catch (err) { return true; }
+  }
+
+  function publish(rec) {
+    if (!rec) return;
+    try { doc.documentElement.setAttribute('data-pong', rec.tier); }
+    catch (err) { /* attribute is best-effort */ }
+    var ev = { type: 'pong:change', detail: rec };
+    try { ev = new root.CustomEvent('pong:change', { detail: rec }); }
+    catch (err) { /* CustomEvent missing: dispatch the plain object */ }
+    try { root.dispatchEvent(ev); }
+    catch (err) { /* no event target */ }
+    var list = listeners.slice();
+    var i;
+    for (i = 0; i < list.length; i++) {
+      try { list[i](rec); }
+      catch (err) { /* a listener must not break classification */ }
+    }
+  }
+
+  function runStep(trigger) {
+    publish(step(state, now(), line(), cfg, trigger));
+  }
+
+  function fresh(entry) {
+    var key = String(entry && entry.startTime) + '|' + String(entry && entry.name);
+    var i;
+    for (i = seen.length - 1; i >= 0; i--) if (seen[i] === key) return false;
+    seen.push(key);
+    if (seen.length > 400) seen.shift();
+    return true;
+  }
+
+  function take(entries) {
+    var list = entries || [];
+    var any = false;
+    var t = now();
+    var i;
+    for (i = 0; i < list.length; i++) {
+      var entry = list[i];
+      if (!entry || !fresh(entry)) continue;
+      if (own && entry.name === own) continue;
+      var sample = readSample(entry, cfg);
+      if (!sample) continue;
+      pushSample(state, sample, t, cfg);
+      any = true;
+    }
+    if (any) {
+      clearQuiet();
+      publish(step(state, t, line(), cfg, 'timing'));
+    }
+  }
+
+  function clearQuiet() {
+    if (!quietTimer) return;
+    try { root.clearTimeout(quietTimer); }
+    catch (err) { /* no clearTimeout */ }
+    quietTimer = 0;
+  }
+
+  function armQuiet() {
+    if (quietTimer || typeof root.setTimeout !== 'function') return;
+    var wait = 1500 - (now() - state.lastOk);
+    if (wait < 0) wait = 0;
+    try {
+      quietTimer = root.setTimeout(function () {
+        quietTimer = 0;
+        var t = now();
+        if (isOffline(state, t, line(), cfg)) publish(step(state, t, line(), cfg, 'offline'));
+      }, wait);
+    } catch (err) { quietTimer = 0; }
+  }
+
+  function fail(onlineAtStart) {
+    var online = onlineAtStart;
+    if (online !== true && online !== false) {
+      try { online = root.navigator.onLine !== false; }
+      catch (err) { online = true; }
+    }
+    noteFailure(state, now(), online);
+    runStep('timing');
+    armQuiet();
+  }
+
+  wrapFetch(root, fail);
+  wrapXHR(root, fail);
+
+  try {
+    root.addEventListener('error', function (ev) {
+      if (ev && ev.target && ev.target !== root) fail();
+    }, true);
+  } catch (err) { /* no addEventListener */ }
+
+  try {
+    root.addEventListener('offline', function () {
+      noteFailure(state, now(), false);
+      runStep('offline');
+    });
+    root.addEventListener('online', function () {
+      noteOnline(state, now());
+      runStep('online');
+    });
+  } catch (err) { /* no window events */ }
+
+  if (root.PerformanceObserver) {
+    try {
+      var obs = new root.PerformanceObserver(function (list) {
+        try { take(list.getEntries()); }
+        catch (err) { /* a bad entry must not kill the observer */ }
+      });
+      try {
+        obs.observe({ type: 'resource', buffered: true });
+      } catch (err) {
+        obs.observe({ entryTypes: ['resource'] });
+      }
+      hasRT = true;
+    } catch (err) { hasRT = false; }
+  }
+
+  try {
+    if (root.performance && typeof root.performance.getEntriesByType === 'function') {
+      take(root.performance.getEntriesByType('resource'));
+    }
+  } catch (err) { /* timing buffer unreadable */ }
+
+  if (cfg.seedFromConnectionApi) applySeed(root, state, cfg, now, publish);
+
+  try { runStep('timing'); }
+  catch (err) { /* already classified or the document cannot listen */ }
+
+  var api = {
+    version: '1.0.0',
+    get tier() { return state.tier; },
+    get bps() { return state.bps; },
+    get rtt() { return state.rtt; },
+    get sampleCount() { return state.total; },
+    get history() { return state.history.slice(); },
+    get support() {
+      var conn = false;
+      var onlineApi = false;
+      try { conn = !!root.navigator.connection; }
+      catch (err) { conn = false; }
+      try { onlineApi = typeof root.navigator.onLine === 'boolean'; }
+      catch (err) { onlineApi = false; }
+      return { resourceTiming: hasRT, connectionApi: conn, onLine: onlineApi };
+    },
+    get config() { return normalizeConfig(cfg); },
+    on: function (fn) {
+      if (typeof fn !== 'function') return function () {};
+      listeners.push(fn);
+      return function () {
+        var i = listeners.indexOf(fn);
+        if (i >= 0) listeners.splice(i, 1);
+      };
+    },
+    configure: function (partial) {
+      cfg = normalizeConfig(Object.assign(normalizeConfig(cfg), partial || {}));
+      runStep('timing');
+      return normalizeConfig(cfg);
+    }
+  };
+
+  try { root.Pong = api; }
+  catch (err) { /* a frozen global still gets the return value */ }
+  return api;
+}
+
+function readInitialConfig(root, doc) {
+  var partial = {};
+  try {
+    if (root.PONG_CONFIG && typeof root.PONG_CONFIG === 'object') partial = Object.assign(partial, root.PONG_CONFIG);
+  } catch (err) { /* config is optional */ }
+  try {
+    var script = doc.currentScript;
+    var raw = script && script.getAttribute && script.getAttribute('data-config');
+    if (raw) partial = Object.assign(partial, JSON.parse(raw));
+  } catch (err) { /* bad JSON does not break the page */ }
+  return normalizeConfig(partial);
+}
+
+function applySeed(root, state, cfg, now, publish) {
+  var conn = null;
+  try { conn = root.navigator.connection; }
+  catch (err) { conn = null; }
+  if (!conn) return;
+  function seed(reason) {
+    if (state.tier || state.total) return;
+    var tier = seedTier(conn.effectiveType);
+    if (!tier) return;
+    state.tier = tier;
+    state.changedAt = now();
+    var rec = {
+      t: Math.round(now()),
+      tier: tier,
+      prev: null,
+      bps: Math.round(state.bps),
+      rtt: Math.round(state.rtt),
+      reason: reason,
+      samples: state.total
+    };
+    state.history.push(rec);
+    publish(rec);
+  }
+  seed('connection-api');
+  try {
+    if (typeof conn.addEventListener === 'function') {
+      conn.addEventListener('change', function () { seed('connection-api-change'); });
+    }
+  } catch (err) { /* no change events */ }
+}
+
+function wrapFetch(root, fail) {
+  if (typeof root.fetch !== 'function' || root.fetch.__pong) return;
+  var original = root.fetch;
+  var wrapped = function () {
+    var startedOnline = true;
+    try { startedOnline = root.navigator.onLine !== false; }
+    catch (err) { startedOnline = true; }
+    var pending;
+    try { pending = original.apply(this, arguments); }
+    catch (err) {
+      fail(startedOnline);
+      throw err;
+    }
+    return Promise.resolve(pending).then(function (res) {
+      if (res && res.ok === false) fail(startedOnline);
+      return res;
+    }, function (err) {
+      fail(startedOnline);
+      throw err;
+    });
+  };
+  wrapped.__pong = true;
+  try { root.fetch = wrapped; }
+  catch (err) { /* fetch is sealed; samples still arrive via Resource Timing */ }
+}
+
+function wrapXHR(root, fail) {
+  var XHR = root.XMLHttpRequest;
+  if (!XHR || !XHR.prototype || XHR.prototype.__pongSend) return;
+  var open = XHR.prototype.open;
+  var send = XHR.prototype.send;
+  var abort = XHR.prototype.abort;
+  if (typeof open !== 'function' || typeof send !== 'function') return;
+  try {
+  XHR.prototype.open = function () {
+    this.__pongTrack = true;
+    return open.apply(this, arguments);
+  };
+  XHR.prototype.send = function () {
+    var xhr = this;
+    var startedOnline = true;
+    try { startedOnline = root.navigator.onLine !== false; }
+    catch (err) { startedOnline = true; }
+    if (xhr.__pongTrack && typeof xhr.addEventListener === 'function') {
+      xhr.addEventListener('loadend', function () {
+        if (xhr.__pongAbort) return;
+        var status = xhr.status;
+        if (status === 0 || status >= 400) fail(startedOnline);
+      });
+    }
+    return send.apply(this, arguments);
+  };
+  if (typeof abort === 'function') {
+    XHR.prototype.abort = function () {
+      this.__pongAbort = true;
+      return abort.apply(this, arguments);
+    };
+  }
+  XHR.prototype.__pongSend = true;
+  } catch (err) { /* prototype is sealed; Resource Timing still works */ }
+}
+
+export { DEFAULTS };

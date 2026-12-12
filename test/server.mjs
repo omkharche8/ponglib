@@ -1,0 +1,167 @@
+/**
+ * Shaping server for the harness and the demo.
+ * Bandwidth is applied on the body of /blob, so Firefox and Chromium see the same limit.
+ * Static files are not shaped: the measurement is the workload, not the harness.
+ */
+
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const BODY = 24576;
+
+export const PROFILES = {
+  fast: { bps: 5000000, latency: 40, loss: 0 },
+  '3g': { bps: 750000, latency: 100, loss: 0 },
+  slow3g: { bps: 400000, latency: 400, loss: 0 },
+  flaky: { bps: 2000000, latency: 80, loss: 0.15 },
+  drop: { bps: 5000000, latency: 40, loss: 0, switchAt: 9, next: { bps: 400000, latency: 400, loss: 0 } },
+  cut: { bps: 5000000, latency: 40, loss: 1 }
+};
+
+function sleep(ms) {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function shouldFail(shape, n) {
+  if (!shape.loss) return false;
+  if (shape.loss >= 1) return true;
+  return n === 1 || n % 7 === 0;
+}
+
+async function writeBody(res, shape) {
+  // One delay between the first byte and the rest, so responseEnd - responseStart
+  // is the transfer time. Chunked spins get coalesced by the socket and look instant.
+  try { if (res.socket) res.socket.setNoDelay(true); }
+  catch (err) { /* already closed */ }
+  await sleep(shape.latency);
+  const bodyMs = BODY / (shape.bps / 8) * 1000;
+  try {
+    res.write(Buffer.alloc(1, 7));
+    await sleep(bodyMs);
+    res.write(Buffer.alloc(BODY - 1, 7));
+    res.end();
+  } catch (err) {
+    /* client went away */
+  }
+}
+
+function send(res, status, type, body, extra) {
+  const headers = Object.assign({
+    'Content-Type': type,
+    'Cache-Control': 'no-store',
+    'Timing-Allow-Origin': '*'
+  }, extra || {});
+  res.writeHead(status, headers);
+  res.end(body);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > 2048) {
+        reject(new Error('body'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+export function start(options) {
+  const opts = options || {};
+  const state = {
+    profile: PROFILES[opts.profile] ? opts.profile : 'fast',
+    blobs: 0,
+    requests: []
+  };
+
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    state.requests.push(url.pathname);
+    try {
+      if (req.method === 'POST' && url.pathname === '/shape') {
+        const json = JSON.parse(await readBody(req));
+        if (!PROFILES[json.profile]) {
+          send(res, 400, 'application/json', '{"error":"unknown profile"}');
+          return;
+        }
+        state.profile = json.profile;
+        state.blobs = 0;
+        send(res, 200, 'application/json', JSON.stringify({ profile: state.profile }));
+        return;
+      }
+      if (url.pathname === '/shape') {
+        send(res, 200, 'application/json', JSON.stringify({ profile: state.profile }));
+        return;
+      }
+      if (url.pathname === '/blob') {
+        state.blobs += 1;
+        let shape = PROFILES[state.profile];
+        if (shape.switchAt && state.blobs >= shape.switchAt) shape = shape.next;
+        if (shouldFail(shape, state.blobs)) {
+          send(res, 503, 'text/plain', 'nope');
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': String(BODY),
+          'Cache-Control': 'no-store',
+          'Timing-Allow-Origin': '*'
+        });
+        await writeBody(res, shape);
+        return;
+      }
+      if (url.pathname === '/favicon.ico') {
+        res.writeHead(204, { 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      if (url.pathname === '/pong.js') {
+        send(res, 200, 'text/javascript; charset=utf-8', readFileSync(join(root, 'pong.js')));
+        return;
+      }
+      if (url.pathname === '/test') {
+        send(res, 200, 'text/html; charset=utf-8', readFileSync(join(root, 'test/page.html')));
+        return;
+      }
+      if (url.pathname === '/' || url.pathname === '/demo') {
+        send(res, 200, 'text/html; charset=utf-8', readFileSync(join(root, 'demo/index.html')));
+        return;
+      }
+      send(res, 404, 'text/plain', 'not found');
+    } catch (err) {
+      if (!res.headersSent) send(res, 500, 'text/plain', 'error');
+      else res.destroy();
+    }
+  });
+
+  return new Promise((resolve) => {
+    server.listen(opts.port || 0, '127.0.0.1', () => {
+      const port = server.address().port;
+      resolve({
+        port: port,
+        origin: 'http://127.0.0.1:' + port,
+        state: state,
+        close: () => new Promise((done) => server.close(() => done()))
+      });
+    });
+  });
+}
+
+if (process.argv.includes('--demo')) {
+  start({ demo: true, port: 4173, profile: 'fast' }).then((server) => {
+    console.log('Pong demo  ' + server.origin);
+  });
+}

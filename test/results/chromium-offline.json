@@ -1,0 +1,780 @@
+{
+  "engine": "chromium",
+  "profile": "offline",
+  "expected": "offline",
+  "final": "offline",
+  "samples": 19,
+  "bps": 4939899,
+  "rtt": 42,
+  "support": {
+    "resourceTiming": true,
+    "connectionApi": true,
+    "onLine": true
+  },
+  "settle": {
+    "requests": 20,
+    "ms": 3089
+  },
+  "tierChanges": 2,
+  "history": [
+    {
+      "t": 101,
+      "tier": "full",
+      "prev": null,
+      "bps": 4939899,
+      "rtt": 41,
+      "reason": "first",
+      "samples": 1
+    },
+    {
+      "t": 3023,
+      "tier": "offline",
+      "prev": "full",
+      "bps": 4939899,
+      "rtt": 42,
+      "reason": "offline",
+      "samples": 19
+    }
+  ],
+  "rows": [
+    {
+      "n": 1,
+      "t": 101,
+      "tier": null,
+      "bps": 0,
+      "rtt": 0
+    },
+    {
+      "n": 2,
+      "t": 263,
+      "tier": "full",
+      "bps": 4939899,
+      "rtt": 41
+    },
+    {
+      "n": 3,
+      "t": 425,
+      "tier": "full",
+      "bps": 4933709,
+      "rtt": 41
+    },
+    {
+      "n": 4,
+      "t": 586,
+      "tier": "full",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 5,
+      "t": 748,
+      "tier": "full",
+      "bps": 4958659,
+      "rtt": 41
+    },
+    {
+      "n": 6,
+      "t": 910,
+      "tier": "full",
+      "bps": 4977418,
+      "rtt": 42
+    },
+    {
+      "n": 7,
+      "t": 1070,
+      "tier": "full",
+      "bps": 4977418,
+      "rtt": 42
+    },
+    {
+      "n": 8,
+      "t": 1232,
+      "tier": "full",
+      "bps": 4977418,
+      "rtt": 41
+    },
+    {
+      "n": 9,
+      "t": 1393,
+      "tier": "full",
+      "bps": 4977418,
+      "rtt": 41
+    },
+    {
+      "n": 10,
+      "t": 1555,
+      "tier": "full",
+      "bps": 4977418,
+      "rtt": 41
+    },
+    {
+      "n": 11,
+      "t": 1716,
+      "tier": "full",
+      "bps": 4977418,
+      "rtt": 41
+    },
+    {
+      "n": 12,
+      "t": 1877,
+      "tier": "full",
+      "bps": 5015510,
+      "rtt": 41
+    },
+    {
+      "n": 13,
+      "t": 2039,
+      "tier": "full",
+      "bps": 5015510,
+      "rtt": 41
+    },
+    {
+      "n": 14,
+      "t": 2199,
+      "tier": "full",
+      "bps": 4977418,
+      "rtt": 41
+    },
+    {
+      "n": 15,
+      "t": 2360,
+      "tier": "full",
+      "bps": 4990051,
+      "rtt": 41
+    },
+    {
+      "n": 16,
+      "t": 2523,
+      "tier": "full",
+      "bps": 5054190,
+      "rtt": 41
+    },
+    {
+      "n": 17,
+      "t": 2684,
+      "tier": "full",
+      "bps": 4990051,
+      "rtt": 42
+    },
+    {
+      "n": 18,
+      "t": 2847,
+      "tier": "full",
+      "bps": 4990051,
+      "rtt": 42
+    },
+    {
+      "n": 19,
+      "t": 3008,
+      "tier": "full",
+      "bps": 4990051,
+      "rtt": 42
+    },
+    {
+      "n": 20,
+      "t": 3089,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 21,
+      "t": 3170,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 22,
+      "t": 3252,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 23,
+      "t": 3333,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 24,
+      "t": 3414,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 25,
+      "t": 3495,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 26,
+      "t": 3576,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 27,
+      "t": 3657,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 28,
+      "t": 3738,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 29,
+      "t": 3819,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 30,
+      "t": 3900,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 31,
+      "t": 3981,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 32,
+      "t": 4062,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 33,
+      "t": 4143,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 34,
+      "t": 4224,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 35,
+      "t": 4305,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 36,
+      "t": 4386,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 37,
+      "t": 4467,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 38,
+      "t": 4548,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 39,
+      "t": 4629,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 40,
+      "t": 4710,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 41,
+      "t": 4791,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 42,
+      "t": 4872,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 43,
+      "t": 4953,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 44,
+      "t": 5034,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 45,
+      "t": 5115,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 46,
+      "t": 5196,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 47,
+      "t": 5277,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 48,
+      "t": 5358,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 49,
+      "t": 5439,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 50,
+      "t": 5520,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 51,
+      "t": 5601,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 52,
+      "t": 5682,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 53,
+      "t": 5763,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 54,
+      "t": 5844,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 55,
+      "t": 5925,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 56,
+      "t": 6006,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 57,
+      "t": 6087,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 58,
+      "t": 6168,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 59,
+      "t": 6249,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 60,
+      "t": 6330,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 61,
+      "t": 6411,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 62,
+      "t": 6492,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 63,
+      "t": 6573,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 64,
+      "t": 6654,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 65,
+      "t": 6735,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 66,
+      "t": 6816,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 67,
+      "t": 6897,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 68,
+      "t": 6978,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 69,
+      "t": 7059,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 70,
+      "t": 7140,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 71,
+      "t": 7221,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 72,
+      "t": 7302,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 73,
+      "t": 7383,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 74,
+      "t": 7464,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 75,
+      "t": 7545,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 76,
+      "t": 7626,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 77,
+      "t": 7707,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 78,
+      "t": 7788,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 79,
+      "t": 7868,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 80,
+      "t": 7950,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 81,
+      "t": 8031,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 82,
+      "t": 8112,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 83,
+      "t": 8193,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 84,
+      "t": 8274,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 85,
+      "t": 8355,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 86,
+      "t": 8436,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 87,
+      "t": 8517,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 88,
+      "t": 8598,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 89,
+      "t": 8679,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 90,
+      "t": 8760,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 91,
+      "t": 8841,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 92,
+      "t": 8922,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 93,
+      "t": 9003,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 94,
+      "t": 9084,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 95,
+      "t": 9165,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 96,
+      "t": 9246,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 97,
+      "t": 9327,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 98,
+      "t": 9408,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 99,
+      "t": 9489,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 100,
+      "t": 9570,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 101,
+      "t": 9651,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 102,
+      "t": 9732,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 103,
+      "t": 9813,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 104,
+      "t": 9894,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    },
+    {
+      "n": 105,
+      "t": 9975,
+      "tier": "offline",
+      "bps": 4939899,
+      "rtt": 42
+    }
+  ],
+  "libraryRequests": [],
+  "passed": true,
+  "problems": [],
+  "informational": false
+}

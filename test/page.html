@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Pong harness</title>
+  <link rel="icon" href="data:,">
+  <script src="/pong.js"></script>
+</head>
+<body>
+  <script>
+    (async function () {
+      var params = new URLSearchParams(location.search);
+      var ms = Number(params.get('ms') || 10000);
+      var parallel = Number(params.get('parallel') || 1);
+      var start = performance.now();
+      var n = 0;
+      var rows = [];
+      while (performance.now() - start < ms) {
+        var batch = [];
+        var i;
+        for (i = 0; i < parallel; i++) {
+          n += 1;
+          batch.push(fetch('/blob?n=' + n).then(function (res) {
+            return res.arrayBuffer();
+          }, function () {}));
+        }
+        await Promise.all(batch);
+        rows.push({
+          n: n,
+          t: Math.round(performance.now()),
+          tier: window.Pong ? Pong.tier : null,
+          bps: window.Pong ? Math.round(Pong.bps) : 0,
+          rtt: window.Pong ? Math.round(Pong.rtt) : 0
+        });
+        await new Promise(function (resolve) { setTimeout(resolve, 80); });
+      }
+      window.__report = {
+        rows: rows,
+        history: Pong.history,
+        tier: Pong.tier,
+        bps: Pong.bps,
+        rtt: Pong.rtt,
+        samples: Pong.sampleCount,
+        support: Pong.support
+      };
+      window.__done = true;
+    })();
+  </script>
+</body>
+</html>
