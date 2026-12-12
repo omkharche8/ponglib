@@ -4,6 +4,10 @@ Pong tells a page how much the path to **your** server can carry, using response
 
 The point is to keep the essential part of a site fast on a poor path. When the path is generous, load the rest. When it is not, skip the heavy libraries and leave the main action working.
 
+<p align="center">
+  <img src="pongvsnopong.gif" alt="Same slow connection. Without Pong, a product video buffers and Buy stays dead. With Pong, Buy works, and the video, reviews, and recommendations are skipped." width="100%">
+</p>
+
 Firefox and Safari are the reason it exists. They have no `navigator.connection`. Chromium’s version of that API describes the radio the operating system thinks it has, which in testing still said “4g / 10 Mbps” on a 400 kbps path. Pong does not read that API unless you opt in. The normal path is [Resource Timing](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming): byte size and time, from traffic you already send. That path is the same in Firefox, Safari, and Chromium.
 
 ## Add it
